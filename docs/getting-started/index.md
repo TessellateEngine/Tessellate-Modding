@@ -60,7 +60,12 @@ You can register callbacks with the `tessellate` table. See the [LuaKT API refer
 
 ## 4. Add permissions only when needed
 
-A mod that only prints messages and registers lifecycle callbacks does not need capabilities.
+A mod that only prints messages and registers lifecycle callbacks does not need capabilities. It needs exactly zero permissions. Keep it that way.
+
+**Do not treat permissions like a feature checklist.** Every entry is an extra authority you are asking the player to trust you with. If your mod does not call an API that requires a capability, do not declare it. If you cannot point to the exact feature that needs it, you have not earned it.
+
+Requesting `world.modify` for a mod that only reads blocks is not being thorough. It is asking for write access you do not use. Requesting `files.io.othermods` because it might be useful someday is not future-proofing. It is permission hoarding. And nobody needs a mod that hoards permissions.
+
 
 When your mod needs to read the world, modify blocks, or register content, create a root-level `Permissions.json` file. For example, a mod that registers an item needs `content.register`:
 
@@ -72,7 +77,7 @@ When your mod needs to read the world, modify blocks, or register content, creat
 }
 ~~~
 
-Tessellate asks the user to approve the declared capabilities before loading the mod. Do not request permissions that your mod does not use.
+Tessellate asks the user to approve the declared capabilities before loading the mod. The player is being asked to trust your code with those capabilities. Make that request small, accurate, and defensible. **Never add a capability "just in case."**
 
 Read [Mod Packages and Permissions](../mod-packages/index.md) for capability tiers, consent behavior, and the separate legacy `permissions.yml` system.
 
