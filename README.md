@@ -2,7 +2,7 @@
 
 The source repository for Tessellate's modding documentation.
 
-The wiki currently covers the modding systems that exist today: **LuaJ** and **custom commands**. Future systems will be documented when they exist and their behavior is confirmed.
+The wiki documents the modding systems currently implemented in Tessellate: package discovery and permissions, the LuaKT runtime and engine APIs, dynamic content registration, and custom commands. It distinguishes script-level APIs from application-side Kotlin extension points.
 
 ## Aizo
 
@@ -20,16 +20,16 @@ Requires Python 3.11 or newer.
 
 Install [TingleDoculate](https://github.com/alert-bake/TingleDoculate), the standalone static-site generator:
 
-```sh
+~~~sh
 python -m pip install "git+https://github.com/alert-bake/TingleDoculate.git"
 tingledoculate build
-```
+~~~
 
 Preview locally:
 
-```sh
+~~~sh
 tingledoculate serve
-```
+~~~
 
 TingleDoculate's source code, tests, usage guide, and issue tracker live in its [own repository](https://github.com/alert-bake/TingleDoculate).
 
