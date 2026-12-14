@@ -19,15 +19,6 @@ Android/data/com.nitrous.tessellate/files/mods/
     init.lua
     scripts/
       world.lua
-    content/
-      blocks/
-      items/
-      commands/
-      recipes/
-      materials/
-      worldgen/
-        passes/
-        structoids/
   another_mod.zip
   third_mod.tmod
 ~~~
@@ -184,7 +175,7 @@ The source scan is a lightweight pattern inspector, not a complete security audi
 | `config.json` | Recognized and carried in the discovered mod record for the mod-management layer. It is not a general Lua configuration API. |
 | `icon.png`, `pack_icon.png`, `logo.png` | Fallback icon names when no valid manifest icon path is supplied. |
 | `scratchpad.json` | Runtime-owned persistent Lua scratchpad. Do not package this as a user configuration file. |
-| `content/` | Optional data-driven content directories consumed by registry bootstrap when the mod content directory is supplied. |
+| `content/` | A folder name that may hold data files, but ordinary mod package scanning does not automatically pass each package's content directory to registry bootstrap. Do not assume package-local JSON content is loaded. |
 
 ## Scanner limits and validation
 
@@ -207,3 +198,10 @@ Changing a mod's enabled state is persisted, but it does not hot-reload or unloa
 - [ModCapabilities.kt](https://github.com/alert-bake/Tessellate/blob/d24c39778bc040f1d21ba4a9f7e489e0aaf2f121/core/src/main/java/com/nitrous/tessellate/modding/ModCapabilities.kt)
 - [ModConsentStore.kt](https://github.com/alert-bake/Tessellate/blob/d24c39778bc040f1d21ba4a9f7e489e0aaf2f121/app/src/main/java/com/nitrous/tessellate/modding/ModConsentStore.kt)
 - [ModRegistry.kt](https://github.com/alert-bake/Tessellate/blob/d24c39778bc040f1d21ba4a9f7e489e0aaf2f121/app/src/main/java/com/nitrous/tessellate/modding/ModRegistry.kt)
+
+
+## Content registration from a mod
+
+The registry bootstrap supports filesystem content directories when the application explicitly supplies them through `modContentDirs`. The current mod package scanner does not automatically connect each discovered folder, ZIP, or TMOD package to that bootstrap argument.
+
+For a normal Lua mod, use `tessellate.registerContent(jsonString)` with the `content.register` capability. This validates and persists definitions for a later registry bootstrap. See [Adding an Item](../content/items/index.md) for a complete example and its restart/duplicate-registration behavior.
