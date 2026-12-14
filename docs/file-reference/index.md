@@ -68,7 +68,7 @@ This file declares capabilities used by the lowercase Lua APIs and restricted li
 }
 ~~~
 
-A capability declaration is a request, not an automatic grant. The user must approve the current capability set. See the [capability reference](../lua-j/index.md#capability-reference).
+A capability declaration is a request, not an automatic grant. The user must approve the current capability set. That request should contain only capabilities the mod actually uses. An unused permission is not harmless padding; it is an unnecessary demand for trust. Do not add permissions for hypothetical future features, and do not request broader access when a narrower capability does the job. See the [capability reference](../lua-j/index.md#capability-reference).
 
 ## `permissions.yml`
 
