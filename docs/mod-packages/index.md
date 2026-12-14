@@ -80,7 +80,13 @@ The manifest parser can retain version-constraint text alongside dependency IDs,
 
 ## `Permissions.json`: capability declarations
 
-The newer capability system is declared in a root-level `Permissions.json`. The simplest format is an array:
+The newer capability system is declared in a root-level `Permissions.json`. This file is not a trophy cabinet. Every capability is authority your mod asks the player to hand over. Requesting access you do not use is sloppy at best and an abuse of the consent prompt at worst.
+
+**Least privilege is mandatory design discipline:** request the narrowest capability set that makes the implemented feature work. No speculative permissions, no "maybe later" permissions, no copying another mod's entire permission list because you could not be bothered to inspect your own API calls.
+
+Before adding an entry, identify the exact function or operation that requires it. If you cannot name that operation, leave the capability out. If a feature only reads state, do not request a modification capability. If it only touches its own data directory, do not request access to other mods' files. If it only registers ordinary content, do not request a danger-tier quota override.
+
+The simplest format is an array:
 
 ~~~json
 {
@@ -130,7 +136,7 @@ The three danger-tier capabilities are intentionally conspicuous:
 - `content.pleaseNitrousMoreProgrammaticContent`
 - `content.pleaseNitrousMoreScratchpad`
 
-They respectively remove normal filesystem confinement/symlink rejection, raise dynamic-content quotas, and raise the persistent scratchpad size limit. Do not request them unless the mod genuinely needs the additional access.
+They respectively remove normal filesystem confinement/symlink rejection, raise dynamic-content quotas, and raise the persistent scratchpad size limit. These are not convenience switches. They are explicit requests to weaken safeguards or expand resource limits. A mod that asks for one of these without a concrete, user-visible requirement is asking the player to accept risk for no demonstrated benefit. Do not make that request.
 
 ## `permissions.yml`: legacy protected APIs
 
@@ -164,7 +170,9 @@ Legacy protected permissions include:
 - `renderer.control`
 - `system.io`
 
-The runtime statically scans Lua source for known protected API calls and checks permissions again when those APIs are invoked. A permission detected in source but missing from `permissions.yml` is reported as undeclared; approving only the declared permissions does not silently grant the missing permission.
+The runtime statically scans Lua source for known protected API calls and checks permissions again when those APIs are invoked.
+
+Do not declare every legacy permission because your mod might eventually use those APIs. Declare only the permissions required by calls the mod actually makes. An unused permission is not harmless documentation noise: it is an unnecessary trust request presented to the player. A permission detected in source but missing from `permissions.yml` is reported as undeclared; approving only the declared permissions does not silently grant the missing permission.
 
 The source scan is a lightweight pattern inspector, not a complete security audit. It is not a substitute for runtime checks or careful review of the mod.
 
