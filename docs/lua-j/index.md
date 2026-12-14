@@ -237,6 +237,24 @@ This requires `commands.execute`. There is **no** Lua `Commands.register` functi
 
 Capabilities are declared in `Permissions.json`. They gate the lowercase namespaces and restricted standard-library operations.
 
+### Permission discipline
+
+A capability is not a badge, an upgrade, or a way to make your mod feel powerful. It is a boundary the player is being asked to let your code cross.
+
+Request only what the code actually needs:
+
+- Reading world state does not justify `world.modify`.
+- Reading player state does not justify `player.modify`.
+- Registering content does not justify the danger-tier quota override.
+- Writing inside your own mod data directory does not justify access to the app's files or other mods' directories.
+- A feature you might add someday does not justify any permission today.
+
+If you remove a feature, remove the capability it no longer needs. If an API call is optional, request its capability only when the feature is enabled if the implementation supports that design; otherwise explain the requirement clearly and keep the declared set minimal.
+
+**Do not make the player approve permissions your mod never uses.** That is not cautious engineering. It is permission hoarding, and it trains users to click through consent prompts without thinking. The whole point of a permission system is that the prompt means something.
+
+The tables below are the contract: use them to identify the exact capability required by each operation. Do not guess, and do not copy permissions from unrelated mods.
+
 | Capability | Tier | Access |
 | --- | --- | --- |
 | `world.read` | Normal | Read blocks, intended lighting, block data, and nearby entity snapshots. |
