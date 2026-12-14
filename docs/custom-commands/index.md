@@ -1,19 +1,31 @@
 # TESSELLATE Custom Command API
 
-This page documents the current custom-command implementation in Tessellate. There are two distinct routes:
+Tessellate has two command-definition paths:
 
-1. JSON command definitions for data-driven commands.
-2. Kotlin `Command` implementations for commands that need custom executable behavior.
+1. JSON definitions for data-driven commands.
+2. Kotlin `Command` implementations for executable application-side behavior.
 
-Lua mods currently have `Commands.execute`, but **do not** have a `Commands.register` function.
+Lua mods can execute commands that are already registered with `Commands.execute`, but Lua does **not** expose a `Commands.register` function.
 
-The implementation references are pinned to source commit [23151c1](https://github.com/alert-bake/Tessellate/commit/23151c1effcffb9b355e1dd2ad6c9bf1f7f6b891).
+This page is checked against [Tessellate source commit `d24c397`](https://github.com/alert-bake/Tessellate/tree/d24c39778bc040f1d21ba4a9f7e489e0aaf2f121).
 
 ## JSON command definitions
 
-Tessellate loads JSON command definitions from its bundled `assets/content/commands/` directory and from the app-private `files/content/commands/` directory. Only direct `.json` files are loaded. User content definitions are loaded after bundled definitions, and duplicate command names cause registration to fail.
+Bundled definitions live under:
 
-A definition has this shape:
+~~~text
+app/src/main/assets/content/commands/
+~~~
+
+Mod-provided definitions are read from each supplied mod content directory under:
+
+~~~text
+<mod directory>/content/commands/
+~~~
+
+Only direct `.json` files in those command directories are loaded. Bundled definitions are collected first, followed by mod content definitions. Duplicate normalized command names are rejected by the command registry.
+
+A minimal definition:
 
 ~~~json
 {
@@ -30,10 +42,10 @@ A definition has this shape:
 | `name` | Yes | Command name. A leading slash is removed and the name is lowercased. |
 | `description` | No | Description metadata; defaults to an empty string. |
 | `usage` | No | Usage text; defaults to `/<name>`. |
-| `action` | No | Built-in action key. Defaults to the command name. |
-| `response` | No | Message returned by the generic fallback for an unrecognized action. |
+| `action` | No | Built-in action key; defaults to the command name. |
+| `response` | No | Message used by the generic fallback for an unrecognized action. |
 
-### Important: JSON does not define arbitrary executable actions
+### JSON actions are not arbitrary code
 
 The current `JsonCommand` implementation maps these action keys to built-in Kotlin behavior:
 
@@ -42,14 +54,18 @@ The current `JsonCommand` implementation maps these action keys to built-in Kotl
 - `spawn`
 - `instamine`
 - `fly`
+- `fpptest`
+- `cbopreload`
 
-An action key outside that list does not execute custom code. It returns a successful result using the non-empty `response` value, or the fallback text `Executed /<name>`.
+An action key outside this list does not execute Lua or arbitrary custom code. It returns a successful result using the non-empty `response` value, or the fallback text `Executed /<name>`.
 
-For example, the `greet` JSON above is a response-only command. It does not create a new Lua callback or run an arbitrary script.
+The `greet` example above is therefore a response-only command. It does not create a callback or register executable script code.
+
+Lua mods can stage JSON command definitions through `tessellate.registerContent(jsonString)` when they have the `content.register` capability. The file is validated and loaded during a later registry bootstrap, not immediately in the active session. See [Dynamic content registration](../lua-j/index.md#dynamic-content-registration).
 
 ## Kotlin command interface
 
-For executable custom behavior inside the Tessellate application, implement the Kotlin `Command` interface:
+For executable behavior implemented inside the Tessellate application, implement the Kotlin `Command` interface:
 
 ~~~kotlin
 interface Command {
@@ -94,10 +110,10 @@ class GreetCommand : Command {
 }
 ~~~
 
-Register the command before the command registry is frozen:
+Register application commands before the command registry is frozen. On Android, use the app-side bootstrap wrapper:
 
 ~~~kotlin
-RegistryBootstrap.initialize(
+AndroidRegistryBootstrap.initialize(
     context = context,
     preFreezeHook = {
         CommandRegistry.register(GreetCommand())
@@ -105,9 +121,9 @@ RegistryBootstrap.initialize(
 )
 ~~~
 
-`CommandRegistry.register(command)` rejects blank names, duplicate names, and registration after startup has frozen the registry. Names are normalized by trimming whitespace, removing a leading slash, and lowercasing.
+The bootstrap loads JSON definitions, invokes the optional pre-freeze hook, and then freezes the command registry. `CommandRegistry.register(command)` rejects blank names, duplicate names, and registration after startup has frozen the registry.
 
-The bootstrap pipeline loads JSON definitions, invokes the optional `preFreezeHook`, and then freezes the command registry. If the registry has already been initialized/frozen, a later registration attempt fails.
+Names are normalized by trimming whitespace, removing a leading slash, and lowercasing. A registry reset during bootstrap clears the old entries and unfreezes the registry before loading definitions again.
 
 ## Dispatch behavior
 
@@ -118,33 +134,34 @@ Commands are invoked with a leading slash:
 /give tessellate:cobblestone 5
 ~~~
 
-The dispatcher splits input on whitespace. The first token is the command name; remaining tokens become `context.args`. Quoted multi-word arguments are not grouped by the current parser.
+The dispatcher splits input on whitespace. The first token is the command name; remaining tokens become `context.args`. Quoted multi-word arguments are **not** grouped by the current parser.
 
 The `CommandContext` contains:
 
 - `worldScene`: current world scene.
 - `camera`: current camera, or null.
 - `args`: tokens after the command name.
-- `rawCommand`: normalized command token.
+- `rawCommand`: normalized command token, including its leading slash.
 
-Return a `CommandResult` to indicate success/failure and provide the message shown by the command console.
+The selected command returns a `CommandResult`. Its `success` and `message` values are used by the command console. Command execution is synchronized on the current `WorldScene`.
 
 ## Relationship to Lua mods
 
-Lua mods can call:
+Lua mods can call an already registered command:
 
 ~~~lua
 local result = Commands.execute("/greet")
 print(result.success, result.message)
 ~~~
 
-This call requires the `commands.execute` permission. It executes a command that is already registered; it does not register one.
+This call requires the legacy `commands.execute` permission in `permissions.yml`. It executes a command that already exists; it does not register one.
 
-The Kotlin `Command` interface and `CommandRegistry.register` are application-side extension points. They are not exposed to Lua and are not currently a standalone script-level mod API.
+The Kotlin `Command` interface and `CommandRegistry.register` are application-side extension points. They are not exposed to Lua and are not a standalone script-level mod API.
 
 ## Implementation references
 
-- [Command.kt](https://github.com/alert-bake/Tessellate/blob/23151c1effcffb9b355e1dd2ad6c9bf1f7f6b891/app/src/main/java/com/nitrous/tessellate/command/Command.kt)
-- [CommandRegistry.kt](https://github.com/alert-bake/Tessellate/blob/23151c1effcffb9b355e1dd2ad6c9bf1f7f6b891/app/src/main/java/com/nitrous/tessellate/command/CommandRegistry.kt)
-- [RegistryBootstrap.kt](https://github.com/alert-bake/Tessellate/blob/23151c1effcffb9b355e1dd2ad6c9bf1f7f6b891/app/src/main/java/com/nitrous/tessellate/registry/RegistryBootstrap.kt)
-- [CommandDefinitionJson](https://github.com/alert-bake/Tessellate/blob/23151c1effcffb9b355e1dd2ad6c9bf1f7f6b891/app/src/main/java/com/nitrous/tessellate/registry/ContentDefinitions.kt)
+- [Command.kt](https://github.com/alert-bake/Tessellate/blob/d24c39778bc040f1d21ba4a9f7e489e0aaf2f121/app/src/main/java/com/nitrous/tessellate/command/Command.kt)
+- [CommandRegistry.kt](https://github.com/alert-bake/Tessellate/blob/d24c39778bc040f1d21ba4a9f7e489e0aaf2f121/app/src/main/java/com/nitrous/tessellate/command/CommandRegistry.kt)
+- [AndroidRegistryBootstrap.kt](https://github.com/alert-bake/Tessellate/blob/d24c39778bc040f1d21ba4a9f7e489e0aaf2f121/app/src/main/java/com/nitrous/tessellate/registry/AndroidRegistryBootstrap.kt)
+- [RegistryBootstrap.kt](https://github.com/alert-bake/Tessellate/blob/d24c39778bc040f1d21ba4a9f7e489e0aaf2f121/core/src/main/java/com/nitrous/tessellate/registry/RegistryBootstrap.kt)
+- [DynamicContentLoader.kt](https://github.com/alert-bake/Tessellate/blob/d24c39778bc040f1d21ba4a9f7e489e0aaf2f121/core/src/main/java/com/nitrous/tessellate/registry/DynamicContentLoader.kt)
