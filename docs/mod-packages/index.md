@@ -1,0 +1,209 @@
+# Mod Packages and Permissions
+
+Tessellate accepts three package formats: an unpacked folder, a `.zip` archive, or a `.tmod` archive. A `.tmod` is read as a ZIP-compatible archive; it is not extracted to disk during scanning.
+
+The implementation described here is pinned to [Tessellate source commit `d24c397`](https://github.com/alert-bake/Tessellate/tree/d24c39778bc040f1d21ba4a9f7e489e0aaf2f121).
+
+## Install location and package layout
+
+On Android, the mod scanner uses the app's external files directory:
+
+~~~text
+Android/data/com.nitrous.tessellate/files/mods/
+  example_mod/
+    manifest.yml
+    Permissions.json
+    permissions.yml
+    config.json
+    icon.png
+    init.lua
+    scripts/
+      world.lua
+    content/
+      blocks/
+      items/
+      commands/
+      recipes/
+      materials/
+      worldgen/
+        passes/
+        structoids/
+  another_mod.zip
+  third_mod.tmod
+~~~
+
+Only direct children of the `mods/` directory are scanned as packages. A folder package must contain `manifest.yml`. ZIP and TMOD archives must contain a manifest at the archive root or one directory below it.
+
+Legacy folders without `manifest.yml` are also supported when they contain direct-child `.lua` files. Those folders use the folder name as the mod ID and do not get the manifest-based dependency/package features.
+
+## `manifest.yml`
+
+The manifest is required for normal folder and archive packages. The `id` field is required. Other metadata fields have defaults.
+
+~~~yaml
+id: example_mod
+name: Example Mod
+version: 1.0.0
+author: Example Author
+description: A small example mod.
+icon: icon.png
+
+links:
+  source: https://example.invalid/source
+  issues: https://example.invalid/issues
+
+dependencies:
+  - another_mod
+  - shared_library
+
+scripts:
+  - path: init.lua
+    core: true
+  - path: scripts/world.lua
+    core: false
+~~~
+
+Supported fields:
+
+| Field | Meaning |
+| --- | --- |
+| `id` | Required mod identifier. `mod_id` is also accepted. |
+| `name` | Display name; defaults to the ID. `display_name` is also accepted. |
+| `version` | Informational version string; defaults to `1.0.0`. |
+| `author` | Author text; defaults to `Unknown`. `authors` is also accepted. |
+| `description` | Optional description. Folded (`>`) and literal (`|`) block scalars are supported. |
+| `icon` | Optional path to an icon inside the package. |
+| `links` | Optional mapping of link labels to URLs. |
+| `dependencies` | Mod IDs that must be available. `depends` and `requires` are aliases. |
+| `scripts` | Optional list of Lua script paths or script entries with a `path` and optional `core` flag. |
+
+If `scripts` is omitted or empty, the scanner discovers direct-child Lua files and sorts `init.lua` first, followed by filename order. Nested scripts are only discovered when explicitly listed in the manifest.
+
+A script entry marked `core: true` is critical: an ordinary runtime error or instruction-budget failure in that script disables the entire mod. Permission denials do not trigger critical-script disablement.
+
+### Dependencies
+
+Dependencies are resolved before scripts execute. Tessellate loads dependency-satisfied mods in deterministic topological order. Missing or disabled dependencies, duplicate mod IDs, and dependency cycles produce explicit mod error states.
+
+The manifest parser can retain version-constraint text alongside dependency IDs, but the current dependency resolver checks dependency availability by ID; it does **not** enforce version constraints yet. Do not rely on a version expression to reject an incompatible dependency.
+
+## `Permissions.json`: capability declarations
+
+The newer capability system is declared in a root-level `Permissions.json`. The simplest format is an array:
+
+~~~json
+{
+  "permissions": [
+    "world.read",
+    "player.read",
+    "camera.read"
+  ]
+}
+~~~
+
+A root-level array is also accepted:
+
+~~~json
+[
+  "world.read",
+  "player.read"
+]
+~~~
+
+An object of boolean capability flags is accepted as well:
+
+~~~json
+{
+  "world.read": true,
+  "world.modify": false,
+  "content.register": true
+}
+~~~
+
+Only enabled entries are added to the capability set. The parser also accepts a `capabilities` array/object in place of `permissions`.
+
+Capabilities gate the lowercase Lua namespaces (`world`, `player`, `camera`, and selected `tessellate` operations), as well as file and OS operations. See the [LuaKT API reference](../lua-j/index.md#capability-reference) for the full capability list and the exact operations each one unlocks.
+
+### Consent behavior
+
+The mod manager checks whether the current capability set has been approved before loading the mod. Consent is tied to a hash of the normalized capability set. If the capability set changes, the previous approval no longer matches.
+
+- Normal and warning-tier capability approvals are persisted.
+- Danger-tier approvals are session-only and must be granted again in a later session.
+- Disabling a mod clears its session-only danger grants.
+- A mod's grants are scoped to that mod; one mod's approval does not grant access to another.
+
+The three danger-tier capabilities are intentionally conspicuous:
+
+- `files.io.pleaseNitrousIWantSymlinksINeedThemPlease`
+- `content.pleaseNitrousMoreProgrammaticContent`
+- `content.pleaseNitrousMoreScratchpad`
+
+They respectively remove normal filesystem confinement/symlink rejection, raise dynamic-content quotas, and raise the persistent scratchpad size limit. Do not request them unless the mod genuinely needs the additional access.
+
+## `permissions.yml`: legacy protected APIs
+
+The older capitalized Lua APIs still use a separate `permissions.yml` file. It is not a replacement for `Permissions.json`.
+
+~~~yaml
+mod_id: example_mod
+name: Example Mod
+permissions:
+  - commands.execute
+  - player.cheats
+descriptions:
+  commands.execute: Allows this mod to execute registered commands.
+  player.cheats: Allows this mod to change cheat-related player state.
+~~~
+
+The parser also accepts `id` / `display_name` aliases and simple permission maps such as:
+
+~~~yaml
+permissions:
+  commands.execute: true
+  player.cheats: true
+~~~
+
+Legacy protected permissions include:
+
+- `settings.vanilla.write`
+- `commands.execute`
+- `player.cheats`
+- `world.modify`
+- `renderer.control`
+- `system.io`
+
+The runtime statically scans Lua source for known protected API calls and checks permissions again when those APIs are invoked. A permission detected in source but missing from `permissions.yml` is reported as undeclared; approving only the declared permissions does not silently grant the missing permission.
+
+The source scan is a lightweight pattern inspector, not a complete security audit. It is not a substitute for runtime checks or careful review of the mod.
+
+## Other package files
+
+| File | Current behavior |
+| --- | --- |
+| `config.json` | Recognized and carried in the discovered mod record for the mod-management layer. It is not a general Lua configuration API. |
+| `icon.png`, `pack_icon.png`, `logo.png` | Fallback icon names when no valid manifest icon path is supplied. |
+| `scratchpad.json` | Runtime-owned persistent Lua scratchpad. Do not package this as a user configuration file. |
+| `content/` | Optional data-driven content directories consumed by registry bootstrap when the mod content directory is supplied. |
+
+## Scanner limits and validation
+
+Archive scanning streams entries without extracting the archive. It rejects unsafe paths, including path traversal, absolute paths, drive-prefixed paths, and invalid path segments.
+
+Current archive limits:
+
+- 2,048 entries maximum per archive.
+- 2 MiB maximum uncompressed size for an individual file entry.
+
+The scanner also validates declared script paths and keeps folder script paths inside the package directory. Unsafe or missing declared scripts cause the package to fail scanning.
+
+Changing a mod's enabled state is persisted, but it does not hot-reload or unload the active session. The mod manager reports **Restart Required** when the requested state differs from the state used at boot.
+
+## Implementation references
+
+- [ModScanner.kt](https://github.com/alert-bake/Tessellate/blob/d24c39778bc040f1d21ba4a9f7e489e0aaf2f121/app/src/main/java/com/nitrous/tessellate/modding/ModScanner.kt)
+- [ModManifestParser.kt](https://github.com/alert-bake/Tessellate/blob/d24c39778bc040f1d21ba4a9f7e489e0aaf2f121/app/src/main/java/com/nitrous/tessellate/modding/ModManifestParser.kt)
+- [ModManifest.kt](https://github.com/alert-bake/Tessellate/blob/d24c39778bc040f1d21ba4a9f7e489e0aaf2f121/core/src/main/java/com/nitrous/tessellate/modding/ModManifest.kt)
+- [ModCapabilities.kt](https://github.com/alert-bake/Tessellate/blob/d24c39778bc040f1d21ba4a9f7e489e0aaf2f121/core/src/main/java/com/nitrous/tessellate/modding/ModCapabilities.kt)
+- [ModConsentStore.kt](https://github.com/alert-bake/Tessellate/blob/d24c39778bc040f1d21ba4a9f7e489e0aaf2f121/app/src/main/java/com/nitrous/tessellate/modding/ModConsentStore.kt)
+- [ModRegistry.kt](https://github.com/alert-bake/Tessellate/blob/d24c39778bc040f1d21ba4a9f7e489e0aaf2f121/app/src/main/java/com/nitrous/tessellate/modding/ModRegistry.kt)
