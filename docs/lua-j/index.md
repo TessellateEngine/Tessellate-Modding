@@ -126,7 +126,7 @@ This is the read/modify API for existing game settings. It is separate from the 
 
 The optional `scope` for `settings.list` is `"ordinary"` (default), `"debug"`, or `"all"`. Listing `"all"` requires both read capabilities. Each returned entry contains `id`, `label`, `type`, `debug`, `protected`, and `value`.
 
-Setting writes are type-checked and range-checked, then persisted through the engine settings registry. Protected controls cannot be changed through this API, even when the mod has both modify capabilities. A mod may modify its own registered settings, but cannot modify another mod's settings.
+Setting writes are type-checked and range-checked, then persisted through the engine settings registry. Toggles require booleans, sliders require finite numbers inside the setting's declared range, and selectors accept scalar values. Protected controls cannot be changed through this API, even when the mod has both modify capabilities. A mod may modify its own registered settings, but cannot modify another mod's settings.
 
 ### `os.getInfo()` and `os.info()`
 
