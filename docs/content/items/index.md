@@ -2,7 +2,7 @@
 
 This tutorial adds a simple stackable item to a Lua mod using Tessellate's current dynamic-content API.
 
-The implementation is checked against [Tessellate commit `d24c397`](https://github.com/alert-bake/Tessellate/tree/d24c39778bc040f1d21ba4a9f7e489e0aaf2f121).
+The implementation is checked against [Tessellate commit `4a3d720`](https://github.com/alert-bake/Tessellate/tree/4a3d7208bade413064af92b134bac1469ef640ea).
 
 ## Before you start
 
