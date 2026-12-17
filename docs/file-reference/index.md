@@ -124,7 +124,7 @@ The scratchpad supports JSON-compatible booleans, finite numbers, strings, and n
 - Mod log: `logs/mods/<modId>/mod.log`, with a rotating bounded file and a separate in-memory live buffer.
 - Consent state: app-level `mod_consents.json`; do not treat this as mod data.
 
-The file API applies path confinement and symlink checks. The protected filenames `Permissions.json`, `manifest.yml`, `granted.json`, `consent.json`, and `mod_consents.json` are denied even when ordinary broader file scopes or the symlink-escalation capability are present. Protected-file access requires the separate Ultra-tier capability as well as an appropriate `files.io*` scope.
+The file API applies path confinement and symlink checks. The protected filenames `Permissions.json`, `manifest.yml`, `granted.json`, `consent.json`, and `mod_consents.json` are denied even when ordinary broader file scopes or the symlink-escalation capability are present. Protected-file access requires the separate Ultra-tier capability as well as a filesystem-access capability (`files.io`, `files.io.extra`, `files.io.othermods`, or the symlink-escalation capability). Ultra by itself grants no file access.
 
 ## Content files: an important current limitation
 
