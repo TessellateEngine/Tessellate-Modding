@@ -2,7 +2,7 @@
 
 This guide takes you from an empty folder to a mod Tessellate can discover and load. It assumes you can create and edit text files. You do not need Kotlin or Android Studio to write a Lua mod.
 
-The examples are checked against [Tessellate source commit `d24c397`](https://github.com/alert-bake/Tessellate/tree/d24c39778bc040f1d21ba4a9f7e489e0aaf2f121).
+The examples are checked against [Tessellate source commit `4a3d720`](https://github.com/alert-bake/Tessellate/tree/4a3d7208bade413064af92b134bac1469ef640ea).
 
 ## 1. Create the mod folder
 
