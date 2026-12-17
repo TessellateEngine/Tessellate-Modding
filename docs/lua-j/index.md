@@ -2,7 +2,7 @@
 
 Tessellate embeds **LuaKT**, its maintained LuaJ-derived runtime in the `:luakt` module. This is not an unmodified LuaJ environment: Tessellate adds instruction metering, a restricted standard-library set, per-script environments, capability checks, lifecycle callbacks, scratchpad persistence, and validated dynamic-content registration.
 
-This page describes the implementation in [Tessellate source at `d24c397`](https://github.com/alert-bake/Tessellate/tree/d24c39778bc040f1d21ba4a9f7e489e0aaf2f121). It is an implementation reference, not a promise that every API name is permanently stable.
+This page describes the implementation in [Tessellate source at `4a3d720`](https://github.com/alert-bake/Tessellate/tree/4a3d7208bade413064af92b134bac1469ef640ea). It is an implementation reference, not a promise that every API name is permanently stable.
 
 For package formats, manifests, dependencies, and permission consent, see [Mod Packages and Permissions](../mod-packages/index.md).
 
@@ -114,6 +114,53 @@ Modifier values and durations must be finite numbers. Unknown attributes or oper
 
 The WAWLA snapshot includes `revision` and `hit`. When `hit` is true, it also includes `blockId`, block coordinates, `face`, `distance`, `hardness`, and `requiredPower`. If block data exists for the targeted block, it is included as `blockData`.
 
+### `settings` (lowercase native API)
+
+This is the read/modify API for existing game settings. It is separate from the legacy `Settings.register*` API, which lets a mod create its own settings UI.
+
+| Function | Capability | Result |
+| --- | --- | --- |
+| `settings.get(settingId)` | `settings.read` or `settings.debug.read` | Returns the current value, or `nil` for an unknown ID. Debug settings require the debug-read capability. |
+| `settings.set(settingId, value)` | `settings.modify` or `settings.debug.modify` | Validates and persists a value. Debug settings require the debug-modify capability. |
+| `settings.list(scope)` | Depends on scope | Returns an array-like table of visible setting snapshots. |
+
+The optional `scope` for `settings.list` is `"ordinary"` (default), `"debug"`, or `"all"`. Listing `"all"` requires both read capabilities. Each returned entry contains `id`, `label`, `type`, `debug`, `protected`, and `value`.
+
+Setting writes are type-checked and range-checked, then persisted through the engine settings registry. Protected controls cannot be changed through this API, even when the mod has both modify capabilities. A mod may modify its own registered settings, but cannot modify another mod's settings.
+
+### `os.getInfo()` and `os.info()`
+
+Both names return the same safe operating-system information table and require `os.info.read`. The table contains `name`, `version`, `apiLevel`, `architecture`, `runtime`, and `processors`. It does not expose device identifiers, home directories, or private file paths.
+
+### `game`
+
+| Function | Capability | Result |
+| --- | --- | --- |
+| `game.getInfo()` | `game.info.read` or `game.info.full.read` | Basic game/runtime state. |
+| `game.getFullInfo()` | `game.info.full.read` | Extended renderer, world, settings, and registry telemetry. |
+
+The basic table contains `gameVersion`, `engineVersion`, `luaRuntime`, `platform`, `gameState`, `sceneMode`, `isPaused`, and `inWorld`.
+
+The full table adds `renderDistance`, `maxFps`, `fov`, a `renderer` table (`apiVersion`, `vendor`, `renderer`), `loadedModCount`, `registeredBlocks`, and `registeredItems`. Its `world` field is either `nil` or a table containing `worldId`, `name`, `gamemode`, `worldType`, and `loadedChunks`.
+
+### `logging`
+
+| Function | Capability | Result |
+| --- | --- | --- |
+| `logging.info(message)` | `logs.write` | Writes an INFO entry. |
+| `logging.warn(message)` | `logs.write` | Writes a WARN entry. |
+| `logging.error(message)` | `logs.write` | Writes an ERROR entry. |
+| `logging.read(maxLines)` | `logs.read` | Reads this mod's stored log lines. |
+| `logging.readLive(maxLines)` | `logs.read.live` | Reads this mod's in-memory live log buffer. |
+| `logging.alert(message)` | `ui.alert` | Posts a short in-game toast notification. |
+| `logging.readLogcat(maxLines)` | `logcat.read.live` | Returns filtered Android Logcat lines and a status table. |
+
+Log files are isolated by mod at `logs/mods/<modId>/mod.log`. The default file limit is 512 KiB with rotation, the live buffer holds up to 200 entries, and each message is limited to 512 characters. Read functions default to 100 lines and clamp requests to 1–500 lines.
+
+`logging.alert` does not require `logs.write`. Alerts are limited to 200 characters, at most five can be active at once, and each mod can post up to three alerts per five seconds. They dismiss after 3.5 seconds. If the mod also has `logs.write`, the alert is best-effort recorded in that mod's log.
+
+`logging.readLogcat` returns two values: an array-like table of lines and a status table containing `available` and, when relevant, `error`. Common bearer tokens, credential-like key/value fields, and email addresses are redacted. This is a filtered diagnostic view, not a guarantee that every sensitive string in application logs can be identified.
+
 ### `tessellate`
 
 | Function | Capability | Result |
@@ -124,16 +171,24 @@ The WAWLA snapshot includes `revision` and `hit`. When `hit` is true, it also in
 | `tessellate.onPlayerInteract(function)` | None | Registers an interaction callback for this script. |
 | `tessellate.iAmCritical()` | None | Marks this script as critical for mod-failure handling. |
 | `tessellate.getScratchpad()` | None | Returns this mod's persistent Lua table. |
-| `tessellate.saveScratchpad()` | None | Validates and writes the scratchpad to disk. |
+| `tessellate.saveScratchpad()` | None | Validates and writes the mod-global scratchpad to disk. |
+| `tessellate.getWorldScratchpad()` | None | Returns this mod's scratchpad for the active world, or `nil` when no world is open. |
+| `tessellate.saveWorldScratchpad()` | None | Validates and writes this mod's active-world scratchpad. |
 | `tessellate.registerContent(jsonString)` | `content.register` | Validates and stages one dynamic content JSON definition for a later startup. |
 
-#### Persistent scratchpad
+#### Persistent scratchpads
 
-The scratchpad is stored as `scratchpad.json` in the mod's own directory. Call `saveScratchpad()` after changing data that must survive a restart.
+The mod-global scratchpad is stored as `scratchpad.json` in the mod's own directory. It follows the mod between worlds. Call `tessellate.saveScratchpad()` after changing data that must survive a restart.
 
-Only JSON-compatible values are accepted: booleans, finite numbers, strings, and nested tables. Table keys must be strings or numbers. Cycles, unsupported Lua values, excessive nesting, and excessive entry counts are rejected.
+The world-scoped scratchpad is separate for each mod and world. It is stored at:
 
-Default limits are 4 MiB serialized size, 32 levels of nesting, and 10,000 entries. The dangerous `content.pleaseNitrousMoreScratchpad` capability raises the size limit to 32 MiB; the structural limits still apply.
+```text
+saves/<worldId>/mods/<modId>/scratchpad.json
+```
+
+Use `tessellate.getWorldScratchpad()` and `tessellate.saveWorldScratchpad()` for world-specific state. With no active world, the getter returns `nil` and saving raises an error. World-scoped scratchpads always use the default 4 MiB size limit; the larger scratchpad capability does not raise this world-scoped limit.
+
+Both scratchpad types accept JSON-compatible booleans, finite numbers, strings, and nested tables. Table keys must be strings or numbers. Cycles, unsupported Lua values, excessive nesting, and excessive entry counts are rejected. The default limits are 4 MiB serialized size, 32 levels of nesting, and 10,000 entries. The danger-tier `content.pleaseNitrousMoreScratchpad` capability raises the mod-global scratchpad size limit to 32 MiB; it does not change the structural limits.
 
 #### Dynamic content registration
 
@@ -150,7 +205,7 @@ Default limits are 4 MiB serialized size, 32 levels of nesting, and 10,000 entri
 
 The definition is written under the app's `content/luadynamiccontent/` directory and loaded by the registry bootstrap on a later startup. Registration does not immediately mutate the active registries. Definitions with identifiers must use the registering mod's namespace. Duplicate IDs/names and invalid definitions are rejected; invalid persisted files are quarantined during bootstrap.
 
-Default limits are 50 files per mod per session and 256 KiB per call. The dangerous `content.pleaseNitrousMoreProgrammaticContent` capability raises these limits to 500 files and 2 MiB per call. See the [content definition source](https://github.com/alert-bake/Tessellate/blob/d24c39778bc040f1d21ba4a9f7e489e0aaf2f121/core/src/main/java/com/nitrous/tessellate/registry/DynamicContentLoader.kt) for the authoritative schemas and validation rules.
+Default limits are 50 files per mod per session and 256 KiB per call. The dangerous `content.pleaseNitrousMoreProgrammaticContent` capability raises these limits to 500 files and 2 MiB per call. See the [content definition source](https://github.com/alert-bake/Tessellate/blob/4a3d7208bade413064af92b134bac1469ef640ea/core/src/main/java/com/nitrous/tessellate/registry/DynamicContentLoader.kt) for the authoritative schemas and validation rules.
 
 ## Legacy capitalized APIs
 
@@ -260,18 +315,31 @@ The tables below are the contract: use them to identify the exact capability req
 | `world.read` | Normal | Read blocks, intended lighting, block data, and nearby entity snapshots. |
 | `world.modify` | Normal | Modify blocks and block data; spawn supported entities. |
 | `player.read` | Normal | Read player position, held item, and attributes. |
-| `player.modify` | Normal | Set player attribute base values and add/remove modifiers. |
-| `camera.read` | Normal | Read camera state and targeted-block information. |
-| `content.register` | Normal | Stage dynamic content definitions for a later startup. |
-| `files.io` | Normal | Read/write within this mod's own data directory. |
-| `files.io.extra` | Normal | Read/write within the app's files directories. |
+| `player.modify` | Normal | Change player attribute base values and modifiers. |
+| `camera.read` | Normal | Read camera position, look direction, and targeted-block information. |
+| `content.register` | Normal | Stage validated dynamic content for a later startup. |
+| `files.io` | Normal | Read/write inside this mod's data directory. |
+| `files.io.extra` | Normal | Read/write inside the app's files directory. |
 | `files.io.othermods` | Normal | Read/write across mod directories. |
+| `settings.read` | Normal | Read ordinary settings. |
+| `os.info.read` | Normal | Read safe OS/runtime information. |
+| `game.info.read` | Normal | Read basic game/runtime state. |
+| `logs.write` | Normal | Write this mod's own log. |
+| `logs.read` | Normal | Read this mod's stored log. |
+| `logs.read.live` | Normal | Read this mod's live log buffer. |
+| `ui.alert` | Normal | Display bounded in-game toast alerts. |
 | `os.quit` | Warning | Request graceful application shutdown through `os.exit()`. |
-| `files.io.pleaseNitrousIWantSymlinksINeedThemPlease` | Danger | Disable normal path confinement and symlink rejection. This grants access to files the app itself can access. |
-| `content.pleaseNitrousMoreProgrammaticContent` | Danger | Raise dynamic-content quotas. |
-| `content.pleaseNitrousMoreScratchpad` | Danger | Raise the scratchpad size limit to 32 MiB. |
+| `settings.modify` | Warning | Modify validated ordinary settings. |
+| `settings.debug.read` | Warning | Read debug settings. |
+| `game.info.full.read` | Warning | Read extended runtime, renderer, world, and registry telemetry. |
+| `settings.debug.modify` | Danger | Modify non-protected debug settings. |
+| `logcat.read.live` | Danger | Read filtered live Android Logcat output. |
+| `files.io.pleaseNitrousIWantSymlinksINeedThemPlease` | Danger | Disable path-confinement and symlink checks. |
+| `content.pleaseNitrousMoreProgrammaticContent` | Danger | Raise dynamic-content limits to 500 files and 2 MiB per definition. |
+| `content.pleaseNitrousMoreScratchpad` | Danger | Raise the mod-global scratchpad size limit to 32 MiB. |
+| `reallypowerfuldonotconsentifyouwantsocialsecurity.ibegyounitrousirequirethisamountofpoweriamalardwhorequiresthispleasegivemeibeg` | Ultra | Permit access to protected mod-security files, in addition to a matching `files.io*` scope. |
 
-Normal and warning capability consent is stored against a hash of the capability set. Danger-tier consent is session-only and must be granted again in a later session. Changing the capability set changes its consent hash and requires renewed consent.
+Consent is bound to a SHA-256 hash of the normalized capability set. Normal and warning approvals persist. The two danger-tier capabilities `settings.debug.modify` and `logcat.read.live` also use persisted consent. The three escalation capabilities beginning with `files.io.pleaseNitrous` and `content.pleaseNitrous`, plus the Ultra protected-files capability, are session-only and must be approved again in a later app session. Changing the capability set requires renewed consent. Disabling a mod clears session-only grants.
 
 ## File and operating-system libraries
 
@@ -279,7 +347,7 @@ The restricted `io` library supports file access through `io.open` only when an 
 
 `io.stdin`, `io.tmpfile()`, and `io.popen()` are disabled. Standard output/error are dummy streams, not general file handles.
 
-The restricted `os` library keeps safe date/time helpers. `os.exit()` requires `os.quit` and requests graceful application shutdown. Shell execution and OS environment/filesystem mutation functions such as `os.execute`, `os.getenv`, `os.remove`, `os.rename`, and `os.tmpname` are disabled.
+The restricted `os` library keeps safe date/time helpers. `os.getInfo()` and its alias `os.info()` require `os.info.read` and return the safe OS information table described above. `os.exit()` requires `os.quit` and requests graceful application shutdown. Shell execution and OS environment/filesystem mutation functions such as `os.execute`, `os.getenv`, `os.remove`, `os.rename`, and `os.tmpname` are disabled.
 
 ## Legacy protected permissions
 
@@ -310,9 +378,9 @@ The source inspector is a lightweight pattern scan, not a complete security audi
 
 All links below point to the same Tessellate source revision used for this page.
 
-- [LuaModRuntime.kt](https://github.com/alert-bake/Tessellate/blob/d24c39778bc040f1d21ba4a9f7e489e0aaf2f121/app/src/main/java/com/nitrous/tessellate/modding/LuaModRuntime.kt)
-- [ModCapabilities.kt](https://github.com/alert-bake/Tessellate/blob/d24c39778bc040f1d21ba4a9f7e489e0aaf2f121/core/src/main/java/com/nitrous/tessellate/modding/ModCapabilities.kt)
-- [ModPermissions.kt](https://github.com/alert-bake/Tessellate/blob/d24c39778bc040f1d21ba4a9f7e489e0aaf2f121/core/src/main/java/com/nitrous/tessellate/modding/ModPermissions.kt)
-- [TessellateIoLib.kt](https://github.com/alert-bake/Tessellate/blob/d24c39778bc040f1d21ba4a9f7e489e0aaf2f121/app/src/main/java/com/nitrous/tessellate/modding/TessellateIoLib.kt)
-- [TessellateOsLib.kt](https://github.com/alert-bake/Tessellate/blob/d24c39778bc040f1d21ba4a9f7e489e0aaf2f121/app/src/main/java/com/nitrous/tessellate/modding/TessellateOsLib.kt)
-- [SettingModels.kt](https://github.com/alert-bake/Tessellate/blob/d24c39778bc040f1d21ba4a9f7e489e0aaf2f121/core/src/main/java/com/nitrous/tessellate/settings/SettingModels.kt)
+- [LuaModRuntime.kt](https://github.com/alert-bake/Tessellate/blob/4a3d7208bade413064af92b134bac1469ef640ea/app/src/main/java/com/nitrous/tessellate/modding/LuaModRuntime.kt)
+- [ModCapabilities.kt](https://github.com/alert-bake/Tessellate/blob/4a3d7208bade413064af92b134bac1469ef640ea/core/src/main/java/com/nitrous/tessellate/modding/ModCapabilities.kt)
+- [ModPermissions.kt](https://github.com/alert-bake/Tessellate/blob/4a3d7208bade413064af92b134bac1469ef640ea/core/src/main/java/com/nitrous/tessellate/modding/ModPermissions.kt)
+- [TessellateIoLib.kt](https://github.com/alert-bake/Tessellate/blob/4a3d7208bade413064af92b134bac1469ef640ea/app/src/main/java/com/nitrous/tessellate/modding/TessellateIoLib.kt)
+- [TessellateOsLib.kt](https://github.com/alert-bake/Tessellate/blob/4a3d7208bade413064af92b134bac1469ef640ea/app/src/main/java/com/nitrous/tessellate/modding/TessellateOsLib.kt)
+- [SettingModels.kt](https://github.com/alert-bake/Tessellate/blob/4a3d7208bade413064af92b134bac1469ef640ea/core/src/main/java/com/nitrous/tessellate/settings/SettingModels.kt)
