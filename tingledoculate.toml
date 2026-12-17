@@ -8,6 +8,10 @@ output = "site"
 # Incremental builds are enabled by default.
 incremental = true
 
+[navigation]
+# Keep the sitemap in a full-width footer instead of the sidebar.
+position = "footer" # "sidebar" or "footer"
+
 [theme]
 # Visitors can switch modes with the built-in SVG sun/moon toggle.
 # Their selection is saved in browser local storage.
