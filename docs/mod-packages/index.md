@@ -2,7 +2,7 @@
 
 Tessellate accepts three package formats: an unpacked folder, a `.zip` archive, or a `.tmod` archive. A `.tmod` is read as a ZIP-compatible archive; it is not extracted to disk during scanning.
 
-The implementation described here is pinned to [Tessellate source commit `d24c397`](https://github.com/alert-bake/Tessellate/tree/d24c39778bc040f1d21ba4a9f7e489e0aaf2f121).
+The implementation described here is pinned to [Tessellate source commit `4a3d720`](https://github.com/alert-bake/Tessellate/tree/4a3d7208bade413064af92b134bac1469ef640ea).
 
 ## Install location and package layout
 
@@ -119,16 +119,26 @@ An object of boolean capability flags is accepted as well:
 
 Only enabled entries are added to the capability set. The parser also accepts a `capabilities` array/object in place of `permissions`.
 
-Capabilities gate the lowercase Lua namespaces (`world`, `player`, `camera`, and selected `tessellate` operations), as well as file and OS operations. See the [LuaKT API reference](../lua-j/index.md#capability-reference) for the full capability list and the exact operations each one unlocks.
+Capabilities gate the lowercase Lua namespaces (`world`, `player`, `camera`, `settings`, `game`, `logging`, and selected `tessellate` operations), as well as restricted `io` and `os` operations. See the [LuaKT API reference](../lua-j/index.md#capability-reference) for the full capability list and the exact operations each one unlocks.
 
 ### Consent behavior
 
 The mod manager checks whether the current capability set has been approved before loading the mod. Consent is tied to a hash of the normalized capability set. If the capability set changes, the previous approval no longer matches.
 
-- Normal and warning-tier capability approvals are persisted.
-- Danger-tier approvals are session-only and must be granted again in a later session.
-- Disabling a mod clears its session-only danger grants.
-- A mod's grants are scoped to that mod; one mod's approval does not grant access to another.
+- Consent is tied to a SHA-256 hash of the normalized capability set. Changing the set requires renewed consent.
+- Normal and warning approvals persist.
+- `settings.debug.modify` and `logcat.read.live` carry the Danger tier label but use persisted consent.
+- The three escalation capabilities (`files.io.pleaseNitrousIWantSymlinksINeedThemPlease`, `content.pleaseNitrousMoreProgrammaticContent`, and `content.pleaseNitrousMoreScratchpad`) and the Ultra protected-files capability are session-only. They must be approved again in a later app session.
+- Disabling a mod clears its session-only grants.
+- Grants are scoped to the individual mod; one mod's approval never grants access to another.
+
+The additional Ultra-tier capability is:
+
+```text
+reallypowerfuldonotconsentifyouwantsocialsecurity.ibegyounitrousirequirethisamountofpoweriamalardwhorequiresthispleasegivemeibeg
+```
+
+It only lifts the protected-file denylist when the mod also has an appropriate `files.io`, `files.io.extra`, or `files.io.othermods` scope. It does not independently grant general filesystem access. The protected filenames are `Permissions.json`, `manifest.yml`, `granted.json`, `consent.json`, and `mod_consents.json`. This is an Ultra-tier trust decision, not a normal file-access permission.
 
 The three danger-tier capabilities are intentionally conspicuous:
 
@@ -200,12 +210,12 @@ Changing a mod's enabled state is persisted, but it does not hot-reload or unloa
 
 ## Implementation references
 
-- [ModScanner.kt](https://github.com/alert-bake/Tessellate/blob/d24c39778bc040f1d21ba4a9f7e489e0aaf2f121/app/src/main/java/com/nitrous/tessellate/modding/ModScanner.kt)
-- [ModManifestParser.kt](https://github.com/alert-bake/Tessellate/blob/d24c39778bc040f1d21ba4a9f7e489e0aaf2f121/app/src/main/java/com/nitrous/tessellate/modding/ModManifestParser.kt)
-- [ModManifest.kt](https://github.com/alert-bake/Tessellate/blob/d24c39778bc040f1d21ba4a9f7e489e0aaf2f121/core/src/main/java/com/nitrous/tessellate/modding/ModManifest.kt)
-- [ModCapabilities.kt](https://github.com/alert-bake/Tessellate/blob/d24c39778bc040f1d21ba4a9f7e489e0aaf2f121/core/src/main/java/com/nitrous/tessellate/modding/ModCapabilities.kt)
-- [ModConsentStore.kt](https://github.com/alert-bake/Tessellate/blob/d24c39778bc040f1d21ba4a9f7e489e0aaf2f121/app/src/main/java/com/nitrous/tessellate/modding/ModConsentStore.kt)
-- [ModRegistry.kt](https://github.com/alert-bake/Tessellate/blob/d24c39778bc040f1d21ba4a9f7e489e0aaf2f121/app/src/main/java/com/nitrous/tessellate/modding/ModRegistry.kt)
+- [ModScanner.kt](https://github.com/alert-bake/Tessellate/blob/4a3d7208bade413064af92b134bac1469ef640ea/app/src/main/java/com/nitrous/tessellate/modding/ModScanner.kt)
+- [ModManifestParser.kt](https://github.com/alert-bake/Tessellate/blob/4a3d7208bade413064af92b134bac1469ef640ea/app/src/main/java/com/nitrous/tessellate/modding/ModManifestParser.kt)
+- [ModManifest.kt](https://github.com/alert-bake/Tessellate/blob/4a3d7208bade413064af92b134bac1469ef640ea/core/src/main/java/com/nitrous/tessellate/modding/ModManifest.kt)
+- [ModCapabilities.kt](https://github.com/alert-bake/Tessellate/blob/4a3d7208bade413064af92b134bac1469ef640ea/core/src/main/java/com/nitrous/tessellate/modding/ModCapabilities.kt)
+- [ModConsentStore.kt](https://github.com/alert-bake/Tessellate/blob/4a3d7208bade413064af92b134bac1469ef640ea/app/src/main/java/com/nitrous/tessellate/modding/ModConsentStore.kt)
+- [ModRegistry.kt](https://github.com/alert-bake/Tessellate/blob/4a3d7208bade413064af92b134bac1469ef640ea/app/src/main/java/com/nitrous/tessellate/modding/ModRegistry.kt)
 
 
 ## Content registration from a mod
