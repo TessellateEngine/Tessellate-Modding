@@ -8,6 +8,7 @@ output = "site"
 # Incremental builds are enabled by default.
 incremental = true
 
+# Optional site branding: add docs/assets/WikiBrand.png to replace the title text.
 [navigation]
 # Keep the sitemap in a full-width footer instead of the sidebar.
 position = "footer" # "sidebar" or "footer"
