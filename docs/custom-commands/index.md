@@ -7,7 +7,7 @@ Tessellate has two command-definition paths:
 
 Lua mods can execute commands that are already registered with `Commands.execute`, but Lua does **not** expose a `Commands.register` function.
 
-This page is checked against [Tessellate source commit `d24c397`](https://github.com/alert-bake/Tessellate/tree/d24c39778bc040f1d21ba4a9f7e489e0aaf2f121).
+This page is checked against [Tessellate source commit `4a3d720`](https://github.com/alert-bake/Tessellate/tree/4a3d7208bade413064af92b134bac1469ef640ea).
 
 ## JSON command definitions
 
@@ -160,8 +160,8 @@ The Kotlin `Command` interface and `CommandRegistry.register` are application-si
 
 ## Implementation references
 
-- [Command.kt](https://github.com/alert-bake/Tessellate/blob/d24c39778bc040f1d21ba4a9f7e489e0aaf2f121/app/src/main/java/com/nitrous/tessellate/command/Command.kt)
-- [CommandRegistry.kt](https://github.com/alert-bake/Tessellate/blob/d24c39778bc040f1d21ba4a9f7e489e0aaf2f121/app/src/main/java/com/nitrous/tessellate/command/CommandRegistry.kt)
-- [AndroidRegistryBootstrap.kt](https://github.com/alert-bake/Tessellate/blob/d24c39778bc040f1d21ba4a9f7e489e0aaf2f121/app/src/main/java/com/nitrous/tessellate/registry/AndroidRegistryBootstrap.kt)
-- [RegistryBootstrap.kt](https://github.com/alert-bake/Tessellate/blob/d24c39778bc040f1d21ba4a9f7e489e0aaf2f121/core/src/main/java/com/nitrous/tessellate/registry/RegistryBootstrap.kt)
-- [DynamicContentLoader.kt](https://github.com/alert-bake/Tessellate/blob/d24c39778bc040f1d21ba4a9f7e489e0aaf2f121/core/src/main/java/com/nitrous/tessellate/registry/DynamicContentLoader.kt)
+- [Command.kt](https://github.com/alert-bake/Tessellate/blob/4a3d7208bade413064af92b134bac1469ef640ea/app/src/main/java/com/nitrous/tessellate/command/Command.kt)
+- [CommandRegistry.kt](https://github.com/alert-bake/Tessellate/blob/4a3d7208bade413064af92b134bac1469ef640ea/app/src/main/java/com/nitrous/tessellate/command/CommandRegistry.kt)
+- [AndroidRegistryBootstrap.kt](https://github.com/alert-bake/Tessellate/blob/4a3d7208bade413064af92b134bac1469ef640ea/app/src/main/java/com/nitrous/tessellate/registry/AndroidRegistryBootstrap.kt)
+- [RegistryBootstrap.kt](https://github.com/alert-bake/Tessellate/blob/4a3d7208bade413064af92b134bac1469ef640ea/core/src/main/java/com/nitrous/tessellate/registry/RegistryBootstrap.kt)
+- [DynamicContentLoader.kt](https://github.com/alert-bake/Tessellate/blob/4a3d7208bade413064af92b134bac1469ef640ea/core/src/main/java/com/nitrous/tessellate/registry/DynamicContentLoader.kt)
