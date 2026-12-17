@@ -138,7 +138,7 @@ The additional Ultra-tier capability is:
 reallypowerfuldonotconsentifyouwantsocialsecurity.ibegyounitrousirequirethisamountofpoweriamalardwhorequiresthispleasegivemeibeg
 ```
 
-It only lifts the protected-file denylist when the mod also has an appropriate `files.io`, `files.io.extra`, or `files.io.othermods` scope. It does not independently grant general filesystem access. The protected filenames are `Permissions.json`, `manifest.yml`, `granted.json`, `consent.json`, and `mod_consents.json`. This is an Ultra-tier trust decision, not a normal file-access permission.
+It only lifts the protected-file denylist when the mod also has a filesystem-access capability. The authorizer accepts `files.io`, `files.io.extra`, `files.io.othermods`, or the symlink-escalation capability as that access scope. Ultra by itself does not grant filesystem access. The protected filenames are `Permissions.json`, `manifest.yml`, `granted.json`, `consent.json`, and `mod_consents.json`. This is an Ultra-tier trust decision, not a normal file-access permission.
 
 The three danger-tier capabilities are intentionally conspicuous:
 
