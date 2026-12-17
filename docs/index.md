@@ -1,6 +1,8 @@
 # Tessellate Modding Documentation
 
-<color="00FF00">Welcome to the Tessellate modding documentation.</color>
+<color="00FF00">Welcome, {{Reader.Name}}.</color>
+
+You are browsing the Tessellate modding documentation. Choose **Name yourself** in the wiki header to set a browser-local display name; no account is required.
 
 Start here if you are new to modding:
 
