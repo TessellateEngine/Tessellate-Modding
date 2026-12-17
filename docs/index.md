@@ -20,7 +20,7 @@ The documentation is implementation-led. It distinguishes APIs mod authors can u
 
 The engine API is under active development. Reference pages link to the Tessellate source revision they were checked against. If the implementation changes, update the docs from source rather than assuming old examples still work.
 
-The current reference pages were checked against Tessellate commit [`d24c397`](https://github.com/alert-bake/Tessellate/commit/d24c39778bc040f1d21ba4a9f7e489e0aaf2f121).
+The current reference pages were checked against Tessellate commit [`4a3d720`](https://github.com/alert-bake/Tessellate/commit/4a3d7208bade413064af92b134bac1469ef640ea).
 
 ## Contributing documentation
 
