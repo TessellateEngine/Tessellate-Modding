@@ -2,9 +2,9 @@
 
 Tessellate embeds **LuaKT**, its maintained LuaJ-derived runtime in the `:luakt` module. This is not an unmodified LuaJ environment: Tessellate adds instruction metering, a restricted standard-library set, per-script environments, capability checks, lifecycle callbacks, scratchpad persistence, and validated dynamic-content registration.
 
-This page describes the implementation in [Tessellate source at `4a3d720`](https://github.com/alert-bake/Tessellate/tree/4a3d7208bade413064af92b134bac1469ef640ea). It is an implementation reference, not a promise that every API name is permanently stable.
+This page describes the implementation in [Tessellate source at `57cceda`](https://github.com/alert-bake/Tessellate/tree/57cceda99c8a37dfc0f1622e7171d1fd36abfc19). It is an implementation reference, not a promise that every API name is permanently stable.
 
-For package formats, manifests, dependencies, and permission consent, see [Mod Packages and Permissions](../mod-packages/index.md).
+For package formats, manifests, dependencies, and permission consent, see [Mod Packages and Permissions](../mod-packages/index.md). For sound playback, registration, audio permissions, and mixer extensions, see the [Audio Modding API](../audio/index.md).
 
 ## Runtime model
 
@@ -205,7 +205,7 @@ Both scratchpad types accept JSON-compatible booleans, finite numbers, strings, 
 
 The definition is written under the app's `content/luadynamiccontent/` directory and loaded by the registry bootstrap on a later startup. Registration does not immediately mutate the active registries. Definitions with identifiers must use the registering mod's namespace. Duplicate IDs/names and invalid definitions are rejected; invalid persisted files are quarantined during bootstrap.
 
-Default limits are 50 files per mod per session and 256 KiB per call. The dangerous `content.pleaseNitrousMoreProgrammaticContent` capability raises these limits to 500 files and 2 MiB per call. See the [content definition source](https://github.com/alert-bake/Tessellate/blob/4a3d7208bade413064af92b134bac1469ef640ea/core/src/main/java/com/nitrous/tessellate/registry/DynamicContentLoader.kt) for the authoritative schemas and validation rules.
+Default limits are 50 files per mod per session and 256 KiB per call. The dangerous `content.pleaseNitrousMoreProgrammaticContent` capability raises these limits to 500 files and 2 MiB per call. See the [content definition source](https://github.com/alert-bake/Tessellate/blob/57cceda99c8a37dfc0f1622e7171d1fd36abfc19/core/src/main/java/com/nitrous/tessellate/registry/DynamicContentLoader.kt) for the authoritative schemas and validation rules.
 
 ## Legacy capitalized APIs
 
@@ -341,6 +341,34 @@ The tables below are the contract: use them to identify the exact capability req
 
 Consent is bound to a SHA-256 hash of the normalized capability set. Normal and warning approvals persist. The two danger-tier capabilities `settings.debug.modify` and `logcat.read.live` also use persisted consent. The three escalation capabilities beginning with `files.io.pleaseNitrous` and `content.pleaseNitrous`, plus the Ultra protected-files capability, are session-only and must be approved again in a later app session. Changing the capability set requires renewed consent. Disabling a mod clears session-only grants.
 
+
+### Audio capabilities
+
+Audio functions are exposed through the global `audio` table. The complete function reference and examples are in the [Audio Modding API](../audio/index.md).
+
+| Capability | Tier | Access |
+| --- | --- | --- |
+| `audio.play` | Normal | Play/stop one-shot sounds and stop all sounds owned by the mod. |
+| `audio.loop` | Normal | Start, update, and stop loops. |
+| `audio.music` | Normal | Control music playback and inspect music state. |
+| `audio.control` | Normal | Read and change master/category volume. |
+| `audio.query` | Normal | Query the mod's own voices, sound metadata, formats, and sample rate. |
+| `audio.register` | Normal | Register/unregister sounds owned by the mod. |
+| `audio.nullifyATC` | Normal | Override ATC for the mod's own handles. |
+| `audio.pleaseNitrousIWantToDisfigureOtherModsSounds` | Lower | Control other mods' handles; does not permit cross-mod listing. |
+| `audio.pleaseNitrousIWantToSeeOtherModsSounds` | Lower | List all active voices; does not permit cross-mod control. |
+| `audio.moreAudioBudget` | Lower | Increase a mixer extension's Lua instruction budget. |
+| `audio.pleaseNitrousINeedToNullifyATCIBeg` | Upper | Disable ATC globally for the current runtime. |
+| `audio.pleaseNitrousINeedPerSampleLuaIBeg` | Upper | Permit per-sample Lua mixer extensions. |
+| `engine.audio.atc.observe` | Engine / Normal | Observe ATC state and thresholds. |
+| `engine.audio.atc.configure` | Engine / Warning | Configure ATC thresholds. |
+| `engine.audio.atc.override` | Engine / Danger | Apply engine-level per-handle ATC overrides. |
+| `engine.audio.voice_budget.configure` | Engine / Warning | Configure voice budget and inspect allocation. |
+| `engine.audio.mixer.configure` | Engine / Warning | Configure and inspect mixer settings. |
+| `engine.audio.mixer.extension` | Engine / Danger | Register and inspect bounded mixer extensions. |
+
+The two Lower cross-mod permissions are independent. Global ATC disable and per-sample Lua processing are Upper, session-only grants. All `engine.audio.*` operations require `type: engine` in the mod manifest as well as the matching capability. See the audio reference for ownership rules and exact API behavior.
+
 ## File and operating-system libraries
 
 The restricted `io` library supports file access through `io.open` only when an applicable `files.io...` capability is granted. Relative paths are resolved from the mod's own data directory. Access outside that directory requires the matching broader capability. Without the symlink capability, the runtime validates opened paths and rejects symlink traversal.
@@ -378,9 +406,9 @@ The source inspector is a lightweight pattern scan, not a complete security audi
 
 All links below point to the same Tessellate source revision used for this page.
 
-- [LuaModRuntime.kt](https://github.com/alert-bake/Tessellate/blob/4a3d7208bade413064af92b134bac1469ef640ea/app/src/main/java/com/nitrous/tessellate/modding/LuaModRuntime.kt)
-- [ModCapabilities.kt](https://github.com/alert-bake/Tessellate/blob/4a3d7208bade413064af92b134bac1469ef640ea/core/src/main/java/com/nitrous/tessellate/modding/ModCapabilities.kt)
-- [ModPermissions.kt](https://github.com/alert-bake/Tessellate/blob/4a3d7208bade413064af92b134bac1469ef640ea/core/src/main/java/com/nitrous/tessellate/modding/ModPermissions.kt)
-- [TessellateIoLib.kt](https://github.com/alert-bake/Tessellate/blob/4a3d7208bade413064af92b134bac1469ef640ea/app/src/main/java/com/nitrous/tessellate/modding/TessellateIoLib.kt)
-- [TessellateOsLib.kt](https://github.com/alert-bake/Tessellate/blob/4a3d7208bade413064af92b134bac1469ef640ea/app/src/main/java/com/nitrous/tessellate/modding/TessellateOsLib.kt)
-- [SettingModels.kt](https://github.com/alert-bake/Tessellate/blob/4a3d7208bade413064af92b134bac1469ef640ea/core/src/main/java/com/nitrous/tessellate/settings/SettingModels.kt)
+- [LuaModRuntime.kt](https://github.com/alert-bake/Tessellate/blob/57cceda99c8a37dfc0f1622e7171d1fd36abfc19/app/src/main/java/com/nitrous/tessellate/modding/LuaModRuntime.kt)
+- [ModCapabilities.kt](https://github.com/alert-bake/Tessellate/blob/57cceda99c8a37dfc0f1622e7171d1fd36abfc19/core/src/main/java/com/nitrous/tessellate/modding/ModCapabilities.kt)
+- [ModPermissions.kt](https://github.com/alert-bake/Tessellate/blob/57cceda99c8a37dfc0f1622e7171d1fd36abfc19/core/src/main/java/com/nitrous/tessellate/modding/ModPermissions.kt)
+- [TessellateIoLib.kt](https://github.com/alert-bake/Tessellate/blob/57cceda99c8a37dfc0f1622e7171d1fd36abfc19/app/src/main/java/com/nitrous/tessellate/modding/TessellateIoLib.kt)
+- [TessellateOsLib.kt](https://github.com/alert-bake/Tessellate/blob/57cceda99c8a37dfc0f1622e7171d1fd36abfc19/app/src/main/java/com/nitrous/tessellate/modding/TessellateOsLib.kt)
+- [SettingModels.kt](https://github.com/alert-bake/Tessellate/blob/57cceda99c8a37dfc0f1622e7171d1fd36abfc19/core/src/main/java/com/nitrous/tessellate/settings/SettingModels.kt)
