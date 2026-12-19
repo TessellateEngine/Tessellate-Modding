@@ -14,6 +14,7 @@ Reference material:
 
 - [Mod Packages and Permissions](mod-packages/index.md): package formats, manifests, script discovery, dependencies, capabilities, and consent.
 - [LuaKT Modding API](lua-j/index.md): sandbox, lifecycle callbacks, engine APIs, legacy APIs, settings, scratchpads, and dynamic content.
+- [Audio Modding API](audio/index.md): playback, sound registration, spatial audio, engine controls, and bounded Lua mixer extensions.
 - [TESSELLATE Custom Command API](custom-commands/index.md): JSON command definitions and the Kotlin command extension interface.
 
 The documentation is implementation-led. It distinguishes APIs mod authors can use today from application-side extension points and features that do not exist yet.
@@ -22,7 +23,7 @@ The documentation is implementation-led. It distinguishes APIs mod authors can u
 
 The engine API is under active development. Reference pages link to the Tessellate source revision they were checked against. If the implementation changes, update the docs from source rather than assuming old examples still work.
 
-The current reference pages were checked against Tessellate commit [`4a3d720`](https://github.com/alert-bake/Tessellate/commit/4a3d7208bade413064af92b134bac1469ef640ea).
+The LuaKT, package/permission, and audio references were checked against Tessellate commit [`57cceda`](https://github.com/alert-bake/Tessellate/commit/57cceda99c8a37dfc0f1622e7171d1fd36abfc19). Other pages may still describe an earlier source revision.
 
 ## Contributing documentation
 
