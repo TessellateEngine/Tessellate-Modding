@@ -52,7 +52,7 @@ Treat handles as opaque values and keep the returned table. The runtime checks o
 | `audio.pleaseNitrousINeedToNullifyATCIBeg` | Upper | Disable ATC globally for the current runtime |
 | `audio.pleaseNitrousINeedPerSampleLuaIBeg` | Upper | Allow per-sample Lua mixer-extension execution |
 
-The two Lower cross-mod permissions are deliberately separate. The *Disfigure* permission allows cross-mod handle operations such as `stopSound`, `stopLoop`, `updateLoop`, and `isPlaying`. The *See* permission allows `getAllActiveSounds()`. Neither implies the other.
+The two Lower cross-mod permissions are deliberately separate. The *Disfigure* permission allows cross-mod handle operations such as `stopSound`, `stopLoop`, `updateLoop`, and `isPlaying`. The *See* permission allows `getAllActiveSounds()`. Neither implies the other. The old identifier `audio.pleaseNitrousIWantToMurderOtherModsSounds` remains recognized as a legacy capability name, but it does not grant either of the new split permissions. Do not use it in new manifests.
 
 Lower and Upper permissions are session-only consent. They are not persisted as an approval for later app launches. The runtime does not support permission revocation in place: attempts to revoke a capability during the active runtime throw an error. Change the mod's permissions and restart the game.
 
@@ -197,7 +197,7 @@ These functions are on the global `audio` table but are intended for engine mods
 - `audio.getMixerConfiguration()`
 - `audio.setMixerConfiguration(options)`
 
-The threshold options accept `cullRatio`, `restoreRatio`, `engineFloorEnabled`, and `engineFloorRatio`. Voice budget accepts either an integer or a table containing `maxVoices`; the effective limit is clamped to the hardware maximum and the engine cap of 512. Mixer configuration accepts `channels` and `softClip`.
+The threshold options accept `cullRatio`, `restoreRatio`, `engineFloorEnabled`, and `engineFloorRatio`. Disabling the engine floor or requesting a non-positive cull ratio also requires the Upper global-ATC permission. Voice budget accepts either an integer or a table containing `maxVoices`; the effective limit is clamped to the hardware maximum and the engine cap of 512. Mixer configuration accepts `channels` and `softClip`.
 
 ## Mixer extensions
 
