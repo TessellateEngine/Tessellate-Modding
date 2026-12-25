@@ -1,23 +1,16 @@
 # Adding an Item
 
-This tutorial adds a simple stackable item to a Lua mod using Tessellate's current dynamic-content API.
+This tutorial registers a simple stackable item through Tessellate's current Lua dynamic-content API.
 
-The implementation is checked against [Tessellate commit `4a3d720`](https://github.com/alert-bake/Tessellate/tree/4a3d7208bade413064af92b134bac1469ef640ea).
+Checked against [Tessellate source commit `a3d13be`](https://github.com/TessellateEngine/Tessellate/tree/a3d13beed85568cc6196e7d21324f4b680a0d866).
 
 ## Before you start
 
-Your mod needs:
+Your mod needs a valid `manifest.yml`, a Lua script listed in that manifest, and `content.register` in root-level `Permissions.json`.
 
-- A valid `manifest.yml`.
-- A Lua script listed in that manifest.
-- `content.register` in `Permissions.json`.
-- An item identifier using your mod's namespace.
-
-For this example, the mod ID is `tinworks`, so the item ID will be `tinworks:tin_ingot`.
+For a mod ID of `tinworks`, the item ID is `tinworks:tin_ingot`.
 
 ## 1. Declare the capability
-
-Create `Permissions.json` in the mod root:
 
 ~~~json
 {
@@ -27,18 +20,17 @@ Create `Permissions.json` in the mod root:
 }
 ~~~
 
-The user must approve this capability when Tessellate requests consent. The capability allows the mod to submit validated dynamic content definitions. It does not grant arbitrary registry access.
+The user must approve the capability. It allows validated dynamic content registration; it does not grant arbitrary registry access.
 
-## 2. Register the item from Lua
+## 2. Register the item
 
-Add this to the mod's `init.lua`:
+Add this to `init.lua`:
 
 ~~~lua
 local saved = tessellate.getScratchpad()
 
 if not saved.tinIngotRegistrationAttempted then
-    local ok, result = pcall(function()
-        return tessellate.registerContent([[
+    local json = [[
 {
   "type": "item",
   "id": "tinworks:tin_ingot",
@@ -46,7 +38,9 @@ if not saved.tinIngotRegistrationAttempted then
   "max_stack_size": 64,
   "item_type": "MATERIAL"
 }
-        ]])
+]]
+    local ok, err = pcall(function()
+        return tessellate.registerContent(json)
     end)
 
     if ok then
@@ -54,146 +48,45 @@ if not saved.tinIngotRegistrationAttempted then
         tessellate.saveScratchpad()
         print("Tin Ingot definition registered. Restart Tessellate to load it.")
     else
-        print("Tin Ingot registration failed: " .. tostring(result))
+        print("Tin Ingot registration failed: " .. tostring(err))
     end
 end
 ~~~
 
-The scratchpad flag matters. Dynamic registration refuses duplicate IDs and does not overwrite existing definitions. The first successful call writes a JSON file to Tessellate's persistent dynamic-content directory. On later launches, the saved flag prevents the script from trying to register the same item again.
-
-If registration fails, the flag is not saved, so you can fix the JSON and retry. If you need to intentionally register it again after a successful attempt, remove the `tinIngotRegistrationAttempted` field from the mod's `scratchpad.json`. Do not delete or edit the generated dynamic-content file unless you understand that it is the actual persisted definition.
+The scratchpad flag prevents duplicate registration attempts. Registration writes a JSON definition to Tessellate's persistent dynamic-content directory; it does not mutate the active registry in the current session.
 
 ## 3. Restart to load the item
 
-Dynamic content registration is **not hot registration**. The call validates and writes the definition to disk; it does not mutate the active item registry in the current session.
+After the script reports success, close and restart Tessellate. Registry bootstrap loads the persisted definition. Registration alone does not add a recipe, grant the item to the player, or create a custom inventory icon.
 
-After the script reports success:
-
-1. Close Tessellate.
-2. Start Tessellate again.
-3. Let registry bootstrap load the persisted dynamic definition.
-
-The item should now exist in the item registry as `tinworks:tin_ingot`. Registration alone does not add a crafting recipe, grant the item to the player, or create a custom inventory icon.
-
-## 4. Item definition fields
-
-The current item JSON model supports these fields:
+## 4. Item fields
 
 | Field | Type | Meaning |
 | --- | --- | --- |
 | `id` | String | Required namespaced item ID. |
 | `display_name` | String | Optional display name. |
 | `max_stack_size` | Integer | Optional maximum stack size. |
-| `item_type` | String | Optional type: `STANDARD`, `MATERIAL`, `BLOCK`, `TOOL`, or `DEBUG`. |
-| `block_id` | String | Optional ID of the block represented by this item. Must reference a registered block. |
+| `item_type` | String | `STANDARD`, `MATERIAL`, `BLOCK`, `TOOL`, or `DEBUG`. |
+| `block_id` | String | Optional registered block represented by this item. |
 | `tool_type` | String | Optional tool classification. |
-| `material` | String | Material ID used by a tool item. Tool items must reference a registered material. |
-| `textures` | Object | Optional tool texture references, with `base` and `head` fields. |
+| `material` | String | Material ID required by a tool item. |
+| `textures` | Object | Optional tool texture references with `base` and `head`. |
 
-If `item_type` is omitted, an item with a `block_id` defaults to `BLOCK`; otherwise it defaults to `STANDARD`.
+If `item_type` is omitted, an item with `block_id` defaults to `BLOCK`; otherwise it defaults to `STANDARD`.
 
-### Ordinary material item
+## 5. Important limitations
 
-~~~json
-{
-  "type": "item",
-  "id": "tinworks:tin_ingot",
-  "display_name": "Tin Ingot",
-  "max_stack_size": 64,
-  "item_type": "MATERIAL"
-}
-~~~
-
-### Block item
-
-A block item must reference a block that is already registered:
-
-~~~json
-{
-  "type": "item",
-  "id": "tinworks:tin_bricks",
-  "display_name": "Tin Bricks",
-  "max_stack_size": 64,
-  "item_type": "BLOCK",
-  "block_id": "tinworks:tin_bricks"
-}
-~~~
-
-This example only defines the item side. You must also define and register the matching block before the item definition can pass registry validation.
-
-### Tool item
-
-Tool items require a registered tool material:
-
-~~~json
-{
-  "type": "item",
-  "id": "tinworks:tin_pickaxe",
-  "display_name": "Tin Pickaxe",
-  "max_stack_size": 1,
-  "item_type": "TOOL",
-  "tool_type": "pickaxe",
-  "material": "tinworks:tin",
-  "textures": {
-    "base": "tool_stick",
-    "head": "tool_pickaxe_head"
-  }
-}
-~~~
-
-The `tinworks:tin` material must exist before the tool item can load. The texture fields are references to texture identifiers; they do not embed image files.
-
-## 5. Add a recipe
-
-A recipe references registered item IDs. Its ingredients must not be empty, and every ingredient and result item must already exist when registries are validated.
-
-~~~lua
-local recipeSaved = tessellate.getScratchpad()
-
-if not recipeSaved.tinRecipeRegistrationAttempted then
-    local ok, err = pcall(function()
-        tessellate.registerContent([[
-{
-  "type": "recipe",
-  "id": "tinworks:tin_ingot_recipe",
-  "ingredients": [
-    { "item": "tessellate:stone", "count": 2 }
-  ],
-  "result": {
-    "item": "tinworks:tin_ingot",
-    "count": 1
-  }
-}
-        ]])
-    end)
-
-    if ok then
-        recipeSaved.tinRecipeRegistrationAttempted = true
-        tessellate.saveScratchpad()
-        print("Tin recipe registered. Restart Tessellate to load it.")
-    else
-        print("Tin recipe registration failed: " .. tostring(err))
-    end
-end
-~~~
-
-This is a schema example, not a claim that stone is a sensible tin ingredient. Replace it with the items your mod actually uses.
-
-Register the item and recipe definitions before the next registry bootstrap. If the recipe is registered before its referenced item exists, validation will reject it.
-
-## 6. Important limitations
-
-- Dynamic content is persisted globally under the app's `content/luadynamiccontent/` directory, not inside the mod's folder.
-- Dynamic content IDs must use the registering mod's namespace.
-- Duplicate IDs are rejected; registration does not overwrite an existing definition.
+- Dynamic content is stored globally, not inside the mod package.
+- IDs must use the registering mod's namespace.
+- Duplicate IDs are rejected; registration does not overwrite.
 - Default limits are 50 registered files per mod per session and 256 KiB per JSON definition.
-- The dangerous `content.pleaseNitrousMoreProgrammaticContent` capability raises those quotas. A simple item mod does not need it.
-- The current item schema does not define a general custom item icon/image path. Tool texture references are a separate, limited feature.
-- A JSON item definition registers data. It does not implement custom item behavior by itself.
+- `content.pleaseNitrousMoreProgrammaticContent` escalates those quotas.
+- The current item schema does not define a general custom icon/image path.
+- A JSON item definition registers data; it does not implement custom item behavior.
 
 ## Related guides
 
 - [Making Your First Mod](../../getting-started/index.md)
 - [Mod File Reference](../../file-reference/index.md)
-- [LuaKT API: Dynamic Content Registration](../../lua-j/index.md#dynamic-content-registration)
+- [LuaKT API](../../lua-j/index.md#tessellate)
 - [Mod Packages and Permissions](../../mod-packages/index.md)

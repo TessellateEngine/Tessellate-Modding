@@ -1,50 +1,48 @@
 # LuaKT Modding API
 
-Tessellate embeds **LuaKT**, its maintained LuaJ-derived runtime in the `:luakt` module. This is not an unmodified LuaJ environment: Tessellate adds instruction metering, a restricted standard-library set, per-script environments, capability checks, lifecycle callbacks, scratchpad persistence, and validated dynamic-content registration.
+This reference is checked against [Tessellate source commit `a3d13be`](https://github.com/TessellateEngine/Tessellate/tree/a3d13beed85568cc6196e7d21324f4b680a0d866). The runtime is a maintained LuaJ-derived LuaKT environment with Tessellate-specific APIs, instruction metering, per-script environments, capability checks, and bounded persistence.
 
-This page describes the implementation in [Tessellate source at `57cceda`](https://github.com/alert-bake/Tessellate/tree/57cceda99c8a37dfc0f1622e7171d1fd36abfc19). It is an implementation reference, not a promise that every API name is permanently stable.
-
-For package formats, manifests, dependencies, and permission consent, see [Mod Packages and Permissions](../mod-packages/index.md). For sound playback, registration, audio permissions, and mixer extensions, see the [Audio Modding API](../audio/index.md).
+For package discovery and permissions, see [Mod Packages and Permissions](../mod-packages/index.md). Dedicated references cover [Settings](../settings/index.md), [Worldgen](../worldgen/index.md), [Addons and hooks](../addons/index.md), and [Audio](../audio/index.md).
 
 ## Runtime model
 
-Each discovered Lua script receives its own Lua environment. Its top-level chunk runs during mod loading. If it registers an `onLoad` callback, that callback runs after the top-level chunk. Runtime callbacks are dispatched in deterministic mod-ID order and then script order.
+Each discovered Lua script receives an isolated Lua environment and callback state. Its top-level chunk runs during mod loading. `tessellate.onLoad` callbacks run after the top-level chunk. Runtime callbacks are dispatched deterministically by mod ID and then script order.
 
-Each top-level chunk and each callback receives a fresh **500-instruction budget**. A script that exceeds its budget or throws an ordinary runtime error is killed; its callbacks are cleared. A script marked as critical with `core: true` in the manifest, or by calling `tessellate.iAmCritical()`, disables its entire mod if it encounters a non-permission runtime failure. A permission denial is reported but does not by itself kill the script or disable a critical mod.
+Each top-level chunk and each callback receives a fresh **500-instruction budget**. A script that exceeds its budget or throws an ordinary runtime error is killed and its callbacks are cleared. A critical script (`core: true` in the manifest or `tessellate.iAmCritical()`) disables its entire mod after a non-permission runtime failure. Permission denials do not by themselves disable a critical mod.
 
-The runtime exposes only these standard libraries:
+The standard-library allowlist is Base, String, Math, Table, Coroutine, Bit32, and Tessellate's restricted `os` and `io` libraries. The runtime does not expose `dofile`, `loadfile`, `package`, `require`, `luajava`, or `debug`.
 
-- Base
-- String
-- Math
-- Table
-- Coroutine
-- Bit32
-- Tessellate's restricted `os` library
-- Tessellate's restricted `io` library
+## Global namespace index
 
-The following globals are removed or unavailable: `dofile`, `loadfile`, `package`, `require`, `luajava`, and `debug`. Package loading and Java interop are not part of the mod API.
+| Global | Purpose |
+| --- | --- |
+| `world` | Read and modify blocks/data, query nearby entities, fill regions, and subscribe to world events. |
+| `worldgen` | Register and order generation passes, write into the active generation chunk, query pipeline state, and receive completion callbacks. |
+| `player` | Read player state and attributes, modify attributes, and subscribe to player events. |
+| `camera` | Read camera position/direction and the WAWLA targeted-block snapshot. |
+| `settings` | Read/write existing settings, register mod settings, query settings metadata, and observe strike state. |
+| `game` | Read game information and runtime capability state. |
+| `logging` | Write/read mod logs, post alerts, inspect filtered Logcat, and adjust log levels. |
+| `benchmark` | Query the latest benchmark and request/cancel recalibration. |
+| `simd` | Query SIMD kernel availability and enable/disable eligible paths. |
+| `audio` | Play, query, register, and control audio. See the dedicated audio reference. |
+| `ui` | Display and manage structured Toasty notifications. |
+| `addon` | Use target-bound addon operations for supported resource namespaces. |
+| `mod` | Declare mod type/capabilities, query mod identity/load state, and declare/fire hooks. |
+| `tessellate` | Lifecycle callbacks, dynamic content registration, scratchpads, critical-script declaration, and startup timings. |
+| `os` / `io` | Restricted standard libraries with invocation-time capability checks. |
+
+All APIs are lowercase. The old capitalized `Settings`, `Commands`, `Player`, `World`, `Renderer`, and `System` namespaces were removed. There is no source-text permission scanner or `permissions.yml` grant path.
 
 ## Lifecycle callbacks
 
-Register callbacks through the `tessellate` table:
-
-| Registration | Callback arguments | Behavior |
-| --- | --- | --- |
-| `tessellate.onLoad(function)` | none | Runs after the script's top-level chunk finishes loading. |
-| `tessellate.onTick(function)` | `deltaTimeSeconds` | Runs during the runtime tick dispatch. Delta time is a number of seconds. |
-| `tessellate.onBlockBroken(function)` | `x, y, z, blockId` | Runs when a block is broken. Coordinates are passed as Lua numbers. |
-| `tessellate.onPlayerInteract(function)` | `x, y, z, face, itemId` | Runs for player interaction. Returning boolean `false` cancels the interaction. |
-
-Example:
-
 ~~~lua
 tessellate.onLoad(function()
-    print("Example mod loaded")
+    print("Loaded")
 end)
 
 tessellate.onTick(function(deltaTimeSeconds)
-    -- Update mod state here.
+    -- Delta time is seconds.
 end)
 
 tessellate.onBlockBroken(function(x, y, z, blockId)
@@ -52,363 +50,206 @@ tessellate.onBlockBroken(function(x, y, z, blockId)
 end)
 
 tessellate.onPlayerInteract(function(x, y, z, face, itemId)
-    -- Return false to cancel this interaction.
+    -- Return false to cancel the interaction.
     return true
+end)
+
+tessellate.onUnload(function()
+    -- Runtime lifecycle callback.
 end)
 ~~~
 
-The runtime also supports legacy global callback names (`onLoad`, `onTick`, `onBlockBroken`, and `onPlayerInteract`) when the corresponding explicit `tessellate.on...` registration was not used in that script. Prefer the explicit registration API.
+Available lifecycle registrations:
 
-## Lowercase engine APIs
+- `tessellate.onLoad(callback)`
+- `tessellate.onTick(callback)`
+- `tessellate.onBlockBroken(callback)`
+- `tessellate.onPlayerInteract(callback)`
+- `tessellate.onUnload(callback)`
+- `tessellate.onReload(callback)`
+- `tessellate.onResolve(callback)`
 
-The lowercase namespaces use the capability system declared in `Permissions.json`. A call without its required capability raises a permission-denial error.
+The first four are script callbacks. The final three are mod lifecycle callbacks. Callback registration does not require a capability.
 
-### `world`
+## world
 
-| Function | Capability | Result |
+| Function | Capability | Notes |
 | --- | --- | --- |
-| `world.getBlock(x, y, z)` | `world.read` | Canonical block identifier string. |
-| `world.getIntendedLight(x, y, z)` | `world.read` | Intended light value as an integer. |
-| `world.getEntitiesInRadius(x, y, z, radius)` | `world.read` | Array-like table of nearby entity snapshots. |
-| `world.getBlockData(x, y, z)` | `world.read` | Block-data table, or `nil` when the relevant data is unavailable. |
-| `world.setBlock(x, y, z, blockId)` | `world.modify` | Boolean indicating whether the block was set. |
-| `world.setBlockData(x, y, z, key, value)` | `world.modify` | Sets one typed block-data value. |
-| `world.setBlockData(x, y, z, table)` | `world.modify` | Applies each key/value pair in the supplied table. |
-| `world.spawnEntity(typeId, x, y, z, extraData)` | `world.modify` | Boolean indicating whether a registered, serializable entity could be created and spawned. |
+| `world.getBlock(x, y, z)` | `world.read` | Returns the block identifier. |
+| `world.getIntendedLight(x, y, z)` | `world.read` | Reads intended/logical light. |
+| `world.getEntitiesInRadius(x, y, z, radius)` | `world.read` | Returns copied entity snapshots, not live Kotlin objects. |
+| `world.getBlockData(x, y, z)` | `world.read` | Returns block data or nil. |
+| `world.setBlock(x, y, z, blockId)` | `world.modify` | Runtime block mutation. |
+| `world.fill(options)` | `world.modify` | Validated box/sphere fill operation. |
+| `world.spawnEntity(typeId, x, y, z, extraData)` | `world.modify` | Resolves registered, serializable entity types. |
+| `world.setBlockData(x, y, z, key, value)` | `world.modify` | Writes one typed field. |
+| `world.setBlockData(x, y, z, table)` | `world.modify` | Writes multiple fields. |
+| `world.getTickRate()` | `world.simulation.read` | Configured simulation tick rate. |
+| `world.getCurrentTPS()` | `world.simulation.read` | Current measured TPS. |
+| `world.getLightingMode()` | `world.simulation.read` | Current lighting mode. |
+| `world.getSimulationState()` | `world.simulation.read` | Simulation state snapshot. |
+| `world.isChunkLoaded(cx, cz)` | `world.simulation.read` | Loaded chunk-column query. |
+| `world.getDimension()` | `world.simulation.read` | Current dimension ID. |
 
-Entity snapshots returned by `getEntitiesInRadius` contain `typeId`, position (`x/y/z`), velocity (`vx/vy/vz`), and `distance`. Item-drop snapshots also contain `itemId` and `count`. The function returns copied data, not live Kotlin entity objects.
+Entity snapshots contain `typeId`, position, velocity, and distance. Item-drop snapshots additionally contain `itemId` and `count`. A snapshot is copied data; it is not a mutable entity reference.
 
-`spawnEntity` resolves the type through the entity persistence registry. The built-in item-drop fallback accepts `itemId` and `count` in `extraData`; arbitrary Kotlin entity classes are not exposed to Lua.
+### World events
 
-### `player`
+- `world.onBlockChanged({ chunkRadius = n }, callback)`
+- `world.onBlockChanged({ blockRadius = n }, callback)`
+- `world.onChunkLoaded(callback)`
+- `world.onChunkUnloaded(callback)`
 
-| Function | Capability | Result |
+Capabilities: `world.event.blockChanged` for block-change subscriptions; `world.event.chunk` for chunk subscriptions. The block-change subscription requires a non-negative radius. Subscriber limits are enforced.
+
+## player
+
+| Function | Capability | Notes |
 | --- | --- | --- |
-| `player.getPosition()` | `player.read` | Table containing `x`, `y`, and `z`. |
-| `player.getHeldItem()` | `player.read` | Table containing held item `id`, display `name`, and `count`. |
-| `player.getAttribute(key)` | `player.read` | Final value of the named player attribute. |
-| `player.setAttribute(key, value)` | `player.modify` | Sets the base value and returns the resulting final value. |
-| `player.addModifier(key, definition)` | `player.modify` | Adds an attribute modifier; returns true on success. |
-| `player.removeModifier(key, modifierId)` | `player.modify` | Removes a modifier and returns whether one was removed. |
+| `player.getPosition()` | `player.read` | `{ x, y, z }`. |
+| `player.getHeldItem()` | `player.read` | Held item ID, display name, and count. |
+| `player.getAttribute(key)` | `player.read` | Returns the final computed attribute value. |
+| `player.setAttribute(key, value)` | `player.modify` | Changes the base value and returns the resulting value. |
+| `player.addModifier(key, definition)` | `player.modify` | Adds an attribute modifier. |
+| `player.removeModifier(key, modifierId)` | `player.modify` | Removes a modifier by ID. |
+| `player.onMove(callback)` | `player.event` | Subscribes to player movement events. |
+| `player.onDamage(callback)` | `player.event` | Registered as a stub until Survival Core wires damage dispatch. |
 
-A modifier table uses `id`, `value`, `operation`, and optional `durationSeconds` (the alias `duration` is also accepted). The positional form is also supported:
+A modifier definition uses `id`, `value`, `operation`, and optional `durationSeconds` (the alias `duration` is accepted). Operations are `ADD`, `MULTIPLY_BASE`, and `MULTIPLY_TOTAL`. Values and durations must be finite.
 
 ~~~lua
-player.addModifier("movement_speed", {
-    id = "example:temporary_speed",
+player.addModifier("walk_speed", {
+    id = "hello_mod:temporary_speed",
     value = 0.2,
     operation = "ADD",
     durationSeconds = 10
 })
 ~~~
 
-Modifier values and durations must be finite numbers. Unknown attributes or operations are rejected.
+## camera
 
-### `camera`
-
-| Function | Capability | Result |
+| Function | Capability | Notes |
 | --- | --- | --- |
-| `camera.getPosition()` | `camera.read` | Camera eye position as `x/y/z`. |
-| `camera.getLookDirection()` | `camera.read` | Direction as `x/y/z`, plus `yaw` and `pitch`. |
-| `camera.wawla()` | `camera.read` | Snapshot of the currently targeted block and its available information. |
+| `camera.getPosition()` | `camera.read` | Camera eye position. |
+| `camera.getLookDirection()` | `camera.read` | Direction vector plus yaw and pitch. |
+| `camera.wawla()` | `camera.read` | Snapshot of the currently targeted block. |
 
-The WAWLA snapshot includes `revision` and `hit`. When `hit` is true, it also includes `blockId`, block coordinates, `face`, `distance`, `hardness`, and `requiredPower`. If block data exists for the targeted block, it is included as `blockData`.
+The WAWLA snapshot contains `revision` and `hit`. When `hit` is true, it also includes block ID, coordinates, face, distance, hardness, required power, and available block data.
 
-### `settings` (lowercase native API)
+## tessellate
 
-This is the read/modify API for existing game settings. It is separate from the legacy `Settings.register*` API, which lets a mod create its own settings UI.
-
-| Function | Capability | Result |
+| Function | Capability | Notes |
 | --- | --- | --- |
-| `settings.get(settingId)` | `settings.read` or `settings.debug.read` | Returns the current value, or `nil` for an unknown ID. Debug settings require the debug-read capability. |
-| `settings.set(settingId, value)` | `settings.modify` or `settings.debug.modify` | Validates and persists a value. Debug settings require the debug-modify capability. |
-| `settings.list(scope)` | Depends on scope | Returns an array-like table of visible setting snapshots. |
+| `tessellate.registerContent(jsonString)` | `content.register` | Validates and persists a JSON content definition for a later registry bootstrap. Not hot registration. |
+| `tessellate.getScratchpad()` / `saveScratchpad()` | None | Mod-global persistent scratchpad. |
+| `tessellate.getWorldScratchpad()` / `saveWorldScratchpad()` | None | Per-world persistent scratchpad. |
+| `tessellate.iAmCritical()` | None | Marks the current script as critical. |
+| `tessellate.getStartupTimings()` | `tessellate.startup.read` | Startup timing and cache outcome snapshot. |
 
-The optional `scope` for `settings.list` is `"ordinary"` (default), `"debug"`, or `"all"`. Listing `"all"` requires both read capabilities. Each returned entry contains `id`, `label`, `type`, `debug`, `protected`, and `value`.
+Scratchpads accept JSON-compatible booleans, finite numbers, strings, and nested tables. Cycles, unsupported values, excessive nesting, and excessive entry counts are rejected. Default mod scratchpad limits are 4 MiB, 32 levels, and 10,000 entries. The escalation `content.pleaseNitrousMoreScratchpad` raises the size budget.
 
-Setting writes are type-checked and range-checked, then persisted through the engine settings registry. Toggles require booleans, sliders require finite numbers inside the setting's declared range, and selectors accept scalar values. Protected controls cannot be changed through this API, even when the mod has both modify capabilities. A mod may modify its own registered settings, but cannot modify another mod's settings.
+Dynamic content is written to the engine's persistent dynamic-content directory and loaded on a later bootstrap. IDs must use the registering mod's namespace. Duplicate IDs are rejected. Default registration limits are 50 files per mod per session and 256 KiB per definition; `content.pleaseNitrousMoreProgrammaticContent` raises those limits. See [Adding an Item](../content/items/index.md).
 
-### `os.getInfo()` and `os.info()`
+## settings
 
-Both names return the same safe operating-system information table and require `os.info.read`. The table contains `name`, `version`, `apiLevel`, `architecture`, `runtime`, and `processors`. It does not expose device identifiers, home directories, or private file paths.
+The lowercase `settings` namespace has two related systems:
 
-### `game`
+- Existing engine setting read/write: `get`, `set`, and `list`.
+- Mod-owned settings registration and introspection: see [Settings API](../settings/index.md).
 
-| Function | Capability | Result |
-| --- | --- | --- |
-| `game.getInfo()` | `game.info.read` or `game.info.full.read` | Basic game/runtime state. |
-| `game.getFullInfo()` | `game.info.full.read` | Extended renderer, world, settings, and registry telemetry. |
+Existing settings:
 
-The basic table contains `gameVersion`, `engineVersion`, `luaRuntime`, `platform`, `gameState`, `sceneMode`, `isPaused`, and `inWorld`.
+| Function | Capability |
+| --- | --- |
+| `settings.get(id)` | `settings.read` or `settings.debug.read`, depending on setting. |
+| `settings.set(id, value)` | `settings.modify` or `settings.debug.modify`, depending on setting. |
+| `settings.list(scope)` | `settings.read`, `settings.debug.read`, or both for `all`. |
 
-The full table adds `renderDistance`, `maxFps`, `fov`, a `renderer` table (`apiVersion`, `vendor`, `renderer`), `loadedModCount`, `registeredBlocks`, and `registeredItems`. Its `world` field is either `nil` or a table containing `worldId`, `name`, `gamemode`, `worldType`, and `loadedChunks`.
+`scope` is `ordinary` (default), `debug`, or `all`. Protected controls cannot be written through the API. A mod cannot modify another mod's registered setting.
 
-### `logging`
+## game and logging
 
-| Function | Capability | Result |
-| --- | --- | --- |
-| `logging.info(message)` | `logs.write` | Writes an INFO entry. |
-| `logging.warn(message)` | `logs.write` | Writes a WARN entry. |
-| `logging.error(message)` | `logs.write` | Writes an ERROR entry. |
-| `logging.read(maxLines)` | `logs.read` | Reads this mod's stored log lines. |
-| `logging.readLive(maxLines)` | `logs.read.live` | Reads this mod's in-memory live log buffer. |
-| `logging.alert(message)` | `ui.alert` | Posts a short in-game toast notification. |
-| `logging.readLogcat(maxLines)` | `logcat.read.live` | Returns filtered Android Logcat lines and a status table. |
+`game.getInfo()` requires `game.info.read` and returns basic version/platform/runtime state. `game.getFullInfo()` requires `game.info.full.read` and adds renderer, world, settings, and registry telemetry. `game.getCapabilities()` requires `game.capabilities.read` and returns platform, API level, audio capabilities, and SIMD per-path state.
 
-Log files are isolated by mod at `logs/mods/<modId>/mod.log`. The default file limit is 512 KiB with rotation, the live buffer holds up to 200 entries, and each message is limited to 512 characters. Read functions default to 100 lines and clamp requests to 1–500 lines.
+`logging` functions:
 
-`logging.alert` does not require `logs.write`. Alerts are limited to 200 characters, at most five can be active at once, and each mod can post up to three alerts per five seconds. They dismiss after 3.5 seconds. If the mod also has `logs.write`, the alert is best-effort recorded in that mod's log.
+| Function | Capability |
+| --- | --- |
+| `logging.info(message)`, `warn(message)`, `error(message)` | `logs.write` |
+| `logging.read(maxLines)` | `logs.read` |
+| `logging.readLive(maxLines)` | `logs.read.live` |
+| `logging.alert(message)` | `ui.alert` |
+| `logging.readLogcat(maxLines)` | `logcat.read.live` |
+| `logging.getLevel()` | `logging.level.read` |
+| `logging.setLevel(level)` | `logging.level.modify` |
+| `logging.setGlobalLevel(level)` | `logging.level.modify.all` |
 
-`logging.readLogcat` returns two values: an array-like table of lines and a status table containing `available` and, when relevant, `error`. Common bearer tokens, credential-like key/value fields, and email addresses are redacted. This is a filtered diagnostic view, not a guarantee that every sensitive string in application logs can be identified.
+Mod logs are isolated by mod. Logcat is a filtered diagnostic view and should not be treated as a complete privacy scrubber.
 
-### `tessellate`
+## benchmark
 
-| Function | Capability | Result |
-| --- | --- | --- |
-| `tessellate.onLoad(function)` | None | Registers a load callback for this script. |
-| `tessellate.onTick(function)` | None | Registers a tick callback for this script. |
-| `tessellate.onBlockBroken(function)` | None | Registers a block-broken callback for this script. |
-| `tessellate.onPlayerInteract(function)` | None | Registers an interaction callback for this script. |
-| `tessellate.iAmCritical()` | None | Marks this script as critical for mod-failure handling. |
-| `tessellate.getScratchpad()` | None | Returns this mod's persistent Lua table. |
-| `tessellate.saveScratchpad()` | None | Validates and writes the mod-global scratchpad to disk. |
-| `tessellate.getWorldScratchpad()` | None | Returns this mod's scratchpad for the active world, or `nil` when no world is open. |
-| `tessellate.saveWorldScratchpad()` | None | Validates and writes this mod's active-world scratchpad. |
-| `tessellate.registerContent(jsonString)` | `content.register` | Validates and stages one dynamic content JSON definition for a later startup. |
+- `benchmark.getLastResult()` and `benchmark.getStaleness()`: `benchmark.query`.
+- `benchmark.cancel()` and `benchmark.trigger(scope)`: `benchmark.cancel`.
 
-#### Persistent scratchpads
+The trigger scope accepts `everything` / `all` or `audio` / `audio_only`. Benchmark recalibration may be unavailable while a world session is active.
 
-The mod-global scratchpad is stored as `scratchpad.json` in the mod's own directory. It follows the mod between worlds. Call `tessellate.saveScratchpad()` after changing data that must survive a restart.
+## simd
 
-The world-scoped scratchpad is separate for each mod and world. It is stored at:
+- `simd.getCapability(path?)`: returns one path or the full capability map.
+- `simd.enable(path?)`: enables one eligible path or all eligible paths.
+- `simd.disable(path?)`: disables one path or all paths.
 
-```text
-saves/<worldId>/mods/<modId>/scratchpad.json
-```
+Capability records include `compiledIn`, `deviceSupports`, `available`, `enabled`, `active`, `deferred`, `cpuRequirement`, and optional `reason`. Deferred or unsupported paths are not made available merely because a mod asks to enable them.
 
-Use `tessellate.getWorldScratchpad()` and `tessellate.saveWorldScratchpad()` for world-specific state. With no active world, the getter returns `nil` and saving raises an error. World-scoped scratchpads always use the default 4 MiB size limit; the larger scratchpad capability does not raise this world-scoped limit.
+## ui.toast
 
-Both scratchpad types accept JSON-compatible booleans, finite numbers, strings, and nested tables. Table keys must be strings or numbers. Cycles, unsupported Lua values, excessive nesting, and excessive entry counts are rejected. The default limits are 4 MiB serialized size, 32 levels of nesting, and 10,000 entries. The danger-tier `content.pleaseNitrousMoreScratchpad` capability raises the mod-global scratchpad size limit to 32 MiB; it does not change the structural limits.
+Toasty is exposed under `ui.toast`:
 
-#### Dynamic content registration
+- `ui.toast.show(jsonString)`
+- `ui.toast.dismiss(handle)`
+- `ui.toast.dismissAll()`
+- `ui.toast.getQueue()`
 
-`tessellate.registerContent(jsonString)` accepts one JSON object for one of these content kinds:
+All operations require `ui.toast`. `show` accepts a JSON string and returns an API result, including a handle on success. The queue is bounded and category-aware. See the Toasty implementation in [LuaToastAndAddonApi.kt](https://github.com/TessellateEngine/Tessellate/blob/a3d13beed85568cc6196e7d21324f4b680a0d866/app/src/main/java/com/nitrous/tessellate/modding/LuaToastAndAddonApi.kt).
 
-- `attribute`
-- `material`
-- `block`
-- `item`
-- `recipe`
-- `command`
-- `worldgen_pass`
-- `structoid`
+## mod and addon
 
-The definition is written under the app's `content/luadynamiccontent/` directory and loaded by the registry bootstrap on a later startup. Registration does not immediately mutate the active registries. Definitions with identifiers must use the registering mod's namespace. Duplicate IDs/names and invalid definitions are rejected; invalid persisted files are quarantined during bootstrap.
+`mod` exposes:
 
-Default limits are 50 files per mod per session and 256 KiB per call. The dangerous `content.pleaseNitrousMoreProgrammaticContent` capability raises these limits to 500 files and 2 MiB per call. See the [content definition source](https://github.com/alert-bake/Tessellate/blob/57cceda99c8a37dfc0f1622e7171d1fd36abfc19/core/src/main/java/com/nitrous/tessellate/registry/DynamicContentLoader.kt) for the authoritative schemas and validation rules.
+- `mod.manifest({ type = "content" | "engine", capabilities = { ... } })`
+- `mod.isLoaded(modId?)`, `mod.getLoadedMods()`
+- `mod.declareHook(namespace, hookName, defaultCallback?)`
+- `mod.fireHook(namespace, hookName, data)`
+- `mod.onUnload(callback)`, `onReload(callback)`, `onResolve(callback)`
+- `mod.getOwnIdentity()`, `getNativeCapabilities()`, `getCapabilities()`, `getDependents()`, `isEnabled(modId)`
 
-## Legacy capitalized APIs
+Identity/capability introspection requires `mod.self.read`. Loaded-mod queries are ungated Self/Normal queries. The addon namespace is described in [Addon and Hook API](../addons/index.md).
 
-These APIs remain available for compatibility. They use the older protected-permission system from `permissions.yml`, not the lowercase capability names in `Permissions.json`.
+## Result conventions
 
-### `Settings`
-
-- `Settings.registerCategory(id, labelOrTable)`: registers a category. A table may provide `label`, `screen`, and `order`. Use `screen = "debug"` or `"debug_options"` for Debug Options.
-- `Settings.registerReference(id, definition)`: registers a property or action reference.
-- `Settings.register(settingId, config)`: registers a UI setting.
-- `Settings.get(settingId)`: reads a registered setting value.
-- `Settings.set(settingId, value)`: updates a setting, subject to ownership and permission checks.
-
-Setting control types are `toggle`, `slider`, `selector`, and `button`. A setting must reference a registered reference or provide Lua callbacks. Property references accept boolean, string, or numeric types and use `get` and/or `set` callbacks. Action references use an `action` or `run` callback. Button settings require an action reference/callback; they cannot use property getter/setter callbacks.
-
-Useful setting fields include `label`, `description`, `category`, `screen`, `order`, `default`, `min`, `max`, `step`, `options`, `reference`, `get`, `set`, `action`, `requiresConfirmation`, `confirmationMessage`, and `persist`. Selector options may be strings or tables with `value` and optional `label`.
-
-A setting without a category is placed in an automatically created `mod:<modId>` category. Mods can update their own settings. Updating a vanilla setting requires `settings.vanilla.write`; a mod cannot update another mod's setting.
-
-Example:
+Operations that return an `ApiResult` table use:
 
 ~~~lua
-local enabled = true
-
-Settings.registerCategory("example:visuals", {
-    label = "Visuals",
-    screen = "settings",
-    order = 50
-})
-
-Settings.register("example:enabled", {
-    type = "toggle",
-    label = "Enable effect",
-    category = "example:visuals",
-    default = true,
-    get = function()
-        return enabled
-    end,
-    set = function(value)
-        enabled = value
-    end
-})
+{ ok = true, code = 0 }
 ~~~
 
-### `Commands`
+Failure tables may include `detail`. Query operations use `QueryResult`-style tables:
 
-- `Commands.execute(commandString)`: executes an already registered slash command and returns a table with `success` and `message`.
+~~~lua
+{ ok = true, code = 0, data = ... }
+~~~
 
-This requires `commands.execute`. There is **no** Lua `Commands.register` function. Registering a command is a separate application-side Kotlin/JSON extension point described in [Custom Commands](../custom-commands/index.md).
+or:
 
-### `Player`
+~~~lua
+{ ok = false, code = 123, detail = "..." }
+~~~
 
-| Function | Permission | Result |
-| --- | --- | --- |
-| `Player.isFlying()` | None | Current flight state. |
-| `Player.isInstaMine()` | None | Current instant-mining state. |
-| `Player.setFlying(boolean)` | `player.cheats` | Changes flight state. |
-| `Player.setInstaMine(boolean)` | `player.cheats` | Changes instant-mining state. |
-| `Player.giveItem(itemId, count)` | `player.cheats` | Adds items and returns the number actually added. Count defaults to 1 and is clamped to at least 1. |
+Worldgen hot-path writer functions are intentionally different: `worldgen.writeBlock`, `writeBlocks`, `writeRegion`, and `getBlockOut` return a bare integer code to avoid allocating result tables per write/query. A zero code means success. Do not treat diagnostic `detail` text as a stable branch key; branch on `ok` and `code`.
 
-### `World`
+## Source references
 
-| Function | Permission | Result |
-| --- | --- | --- |
-| `World.getRenderDistance()` | None | Current render distance. |
-| `World.setBlock(x, y, z, blockId)` | `world.modify` | Sets a registered block; returns false for an unknown block ID or failed placement. |
-| `World.vaporizeChunk(value)` | `world.modify` | Attempts to remove the currently targeted chunk. The current implementation does not use the argument. |
-
-### `Renderer`
-
-| Function | Permission | Result |
-| --- | --- | --- |
-| `Renderer.flushGPU()` | `renderer.control` | Requests a safe GPU flush; it is not a synchronous immediate flush. |
-| `Renderer.setHitboxes(boolean)` | `renderer.control` | Shows or hides hitboxes. |
-
-### `System`
-
-| Function | Permission | Result |
-| --- | --- | --- |
-| `System.clearCache()` | `system.io` | Clears the cache and returns the number of deleted files. |
-| `System.openAppFolder()` | `system.io` | Opens the app folder and returns whether the operation succeeded. |
-
-## Capability reference
-
-Capabilities are declared in `Permissions.json`. They gate the lowercase namespaces and restricted standard-library operations.
-
-### Permission discipline
-
-A capability is not a badge, an upgrade, or a way to make your mod feel powerful. It is a boundary the player is being asked to let your code cross.
-
-Request only what the code actually needs:
-
-- Reading world state does not justify `world.modify`.
-- Reading player state does not justify `player.modify`.
-- Registering content does not justify the danger-tier quota override.
-- Writing inside your own mod data directory does not justify access to the app's files or other mods' directories.
-- A feature you might add someday does not justify any permission today.
-
-If you remove a feature, remove the capability it no longer needs. If an API call is optional, request its capability only when the feature is enabled if the implementation supports that design; otherwise explain the requirement clearly and keep the declared set minimal.
-
-**Do not make the player approve permissions your mod never uses.** That is not cautious engineering. It is permission hoarding, and it trains users to click through consent prompts without thinking. The whole point of a permission system is that the prompt means something.
-
-The tables below are the contract: use them to identify the exact capability required by each operation. Do not guess, and do not copy permissions from unrelated mods.
-
-| Capability | Tier | Access |
-| --- | --- | --- |
-| `world.read` | Normal | Read blocks, intended lighting, block data, and nearby entity snapshots. |
-| `world.modify` | Normal | Modify blocks and block data; spawn supported entities. |
-| `player.read` | Normal | Read player position, held item, and attributes. |
-| `player.modify` | Normal | Change player attribute base values and modifiers. |
-| `camera.read` | Normal | Read camera position, look direction, and targeted-block information. |
-| `content.register` | Normal | Stage validated dynamic content for a later startup. |
-| `files.io` | Normal | Read/write inside this mod's data directory. |
-| `files.io.extra` | Normal | Read/write inside the app's files directory. |
-| `files.io.othermods` | Normal | Read/write across mod directories. |
-| `settings.read` | Normal | Read ordinary settings. |
-| `os.info.read` | Normal | Read safe OS/runtime information. |
-| `game.info.read` | Normal | Read basic game/runtime state. |
-| `logs.write` | Normal | Write this mod's own log. |
-| `logs.read` | Normal | Read this mod's stored log. |
-| `logs.read.live` | Normal | Read this mod's live log buffer. |
-| `ui.alert` | Normal | Display bounded in-game toast alerts. |
-| `os.quit` | Warning | Request graceful application shutdown through `os.exit()`. |
-| `settings.modify` | Warning | Modify validated ordinary settings. |
-| `settings.debug.read` | Warning | Read debug settings. |
-| `game.info.full.read` | Warning | Read extended runtime, renderer, world, and registry telemetry. |
-| `settings.debug.modify` | Danger | Modify non-protected debug settings. |
-| `logcat.read.live` | Danger | Read filtered live Android Logcat output. |
-| `files.io.pleaseNitrousIWantSymlinksINeedThemPlease` | Danger | Disable path-confinement and symlink checks. |
-| `content.pleaseNitrousMoreProgrammaticContent` | Danger | Raise dynamic-content limits to 500 files and 2 MiB per definition. |
-| `content.pleaseNitrousMoreScratchpad` | Danger | Raise the mod-global scratchpad size limit to 32 MiB. |
-| `reallypowerfuldonotconsentifyouwantsocialsecurity.ibegyounitrousirequirethisamountofpoweriamalardwhorequiresthispleasegivemeibeg` | Ultra | Permit access to protected mod-security files, in addition to a matching `files.io*` scope. |
-
-Consent is bound to a SHA-256 hash of the normalized capability set. Normal and warning approvals persist. The two danger-tier capabilities `settings.debug.modify` and `logcat.read.live` also use persisted consent. The three escalation capabilities beginning with `files.io.pleaseNitrous` and `content.pleaseNitrous`, plus the Ultra protected-files capability, are session-only and must be approved again in a later app session. Changing the capability set requires renewed consent. Disabling a mod clears session-only grants.
-
-
-### Audio capabilities
-
-Audio functions are exposed through the global `audio` table. The complete function reference and examples are in the [Audio Modding API](../audio/index.md).
-
-| Capability | Tier | Access |
-| --- | --- | --- |
-| `audio.play` | Normal | Play/stop one-shot sounds and stop all sounds owned by the mod. |
-| `audio.loop` | Normal | Start, update, and stop loops. |
-| `audio.music` | Normal | Control music playback and inspect music state. |
-| `audio.control` | Normal | Read and change master/category volume. |
-| `audio.query` | Normal | Query the mod's own voices, sound metadata, formats, and sample rate. |
-| `audio.register` | Normal | Register/unregister sounds owned by the mod. |
-| `audio.nullifyATC` | Normal | Override ATC for the mod's own handles. |
-| `audio.pleaseNitrousIWantToDisfigureOtherModsSounds` | Lower | Control other mods' handles; does not permit cross-mod listing. |
-| `audio.pleaseNitrousIWantToSeeOtherModsSounds` | Lower | List all active voices; does not permit cross-mod control. |
-| `audio.moreAudioBudget` | Lower | Increase a mixer extension's Lua instruction budget. |
-| `audio.pleaseNitrousINeedToNullifyATCIBeg` | Upper | Disable ATC globally for the current runtime. |
-| `audio.pleaseNitrousINeedPerSampleLuaIBeg` | Upper | Permit per-sample Lua mixer extensions. |
-| `engine.audio.atc.observe` | Engine / Normal | Observe ATC state and thresholds. |
-| `engine.audio.atc.configure` | Engine / Warning | Configure ATC thresholds. |
-| `engine.audio.atc.override` | Engine / Danger | Apply engine-level per-handle ATC overrides. |
-| `engine.audio.voice_budget.configure` | Engine / Warning | Configure voice budget and inspect allocation. |
-| `engine.audio.mixer.configure` | Engine / Warning | Configure and inspect mixer settings. |
-| `engine.audio.mixer.extension` | Engine / Danger | Register and inspect bounded mixer extensions. |
-
-The two Lower cross-mod permissions are independent. Global ATC disable and per-sample Lua processing are Upper, session-only grants. All `engine.audio.*` operations require `type: engine` in the mod manifest as well as the matching capability. See the audio reference for ownership rules and exact API behavior.
-
-## File and operating-system libraries
-
-The restricted `io` library supports file access through `io.open` only when an applicable `files.io...` capability is granted. Relative paths are resolved from the mod's own data directory. Access outside that directory requires the matching broader capability. Without the symlink capability, the runtime validates opened paths and rejects symlink traversal.
-
-`io.stdin`, `io.tmpfile()`, and `io.popen()` are disabled. Standard output/error are dummy streams, not general file handles.
-
-The restricted `os` library keeps safe date/time helpers. `os.getInfo()` and its alias `os.info()` require `os.info.read` and return the safe OS information table described above. `os.exit()` requires `os.quit` and requests graceful application shutdown. Shell execution and OS environment/filesystem mutation functions such as `os.execute`, `os.getenv`, `os.remove`, `os.rename`, and `os.tmpname` are disabled.
-
-## Legacy protected permissions
-
-The older capitalized APIs use these permission names in `permissions.yml`:
-
-| Permission | Protected operations |
-| --- | --- |
-| `settings.vanilla.write` | Updating vanilla settings. |
-| `commands.execute` | `Commands.execute`. |
-| `player.cheats` | `Player.setFlying`, `Player.setInstaMine`, `Player.giveItem`. |
-| `world.modify` | `World.setBlock`, `World.vaporizeChunk`. |
-| `renderer.control` | `Renderer.flushGPU`, `Renderer.setHitboxes`. |
-| `system.io` | `System.clearCache`, `System.openAppFolder`. |
-
-Declaring a legacy permission does not automatically grant it. The protected-permission manager combines declarations with static source inspection and user approval. Detected protected calls missing from `permissions.yml` are reported as undeclared; approving only the declared set does not grant those missing permissions.
-
-The source inspector is a lightweight pattern scan, not a complete security audit. The runtime checks permissions again when protected functions are called. Only install mods you trust.
-
-## Current limitations
-
-- Lua mods do not expose a general event bus or arbitrary engine/Kotlin objects.
-- Lua cannot register Kotlin `Command` implementations. `Commands.execute` only dispatches commands that already exist.
-- Dynamic content is staged for a later registry bootstrap; it does not hot-register into the active session.
-- `world.spawnEntity` can only create entity types known to the entity persistence registry.
-- The API and permission model are under active development.
-
-## Implementation references
-
-All links below point to the same Tessellate source revision used for this page.
-
-- [LuaModRuntime.kt](https://github.com/alert-bake/Tessellate/blob/57cceda99c8a37dfc0f1622e7171d1fd36abfc19/app/src/main/java/com/nitrous/tessellate/modding/LuaModRuntime.kt)
-- [ModCapabilities.kt](https://github.com/alert-bake/Tessellate/blob/57cceda99c8a37dfc0f1622e7171d1fd36abfc19/core/src/main/java/com/nitrous/tessellate/modding/ModCapabilities.kt)
-- [ModPermissions.kt](https://github.com/alert-bake/Tessellate/blob/57cceda99c8a37dfc0f1622e7171d1fd36abfc19/core/src/main/java/com/nitrous/tessellate/modding/ModPermissions.kt)
-- [TessellateIoLib.kt](https://github.com/alert-bake/Tessellate/blob/57cceda99c8a37dfc0f1622e7171d1fd36abfc19/app/src/main/java/com/nitrous/tessellate/modding/TessellateIoLib.kt)
-- [TessellateOsLib.kt](https://github.com/alert-bake/Tessellate/blob/57cceda99c8a37dfc0f1622e7171d1fd36abfc19/app/src/main/java/com/nitrous/tessellate/modding/TessellateOsLib.kt)
-- [SettingModels.kt](https://github.com/alert-bake/Tessellate/blob/57cceda99c8a37dfc0f1622e7171d1fd36abfc19/core/src/main/java/com/nitrous/tessellate/settings/SettingModels.kt)
+- [LuaModRuntime.kt](https://github.com/TessellateEngine/Tessellate/blob/a3d13beed85568cc6196e7d21324f4b680a0d866/app/src/main/java/com/nitrous/tessellate/modding/LuaModRuntime.kt)
+- [LuaApiCompletionBridge.kt](https://github.com/TessellateEngine/Tessellate/blob/a3d13beed85568cc6196e7d21324f4b680a0d866/app/src/main/java/com/nitrous/tessellate/modding/LuaApiCompletionBridge.kt)
+- [LuaWorldgenApi.kt](https://github.com/TessellateEngine/Tessellate/blob/a3d13beed85568cc6196e7d21324f4b680a0d866/app/src/main/java/com/nitrous/tessellate/modding/LuaWorldgenApi.kt)
+- [LuaSimdApi.kt](https://github.com/TessellateEngine/Tessellate/blob/a3d13beed85568cc6196e7d21324f4b680a0d866/app/src/main/java/com/nitrous/tessellate/modding/LuaSimdApi.kt)
