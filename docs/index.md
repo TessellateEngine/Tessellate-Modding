@@ -2,31 +2,36 @@
 
 <color="00FF00">Welcome, {{Reader.Name}}.</color>
 
-You are browsing the Tessellate modding documentation. Choose **Name yourself** in the wiki header to set a browser-local display name; no account is required.
+This is the implementation-led reference for writing LuaKT mods for Tessellate.
 
-Start here if you are new to modding:
+## Start here
 
-- [Making Your First Mod](getting-started/index.md): create a package, write its manifest, add Lua scripts, install it, and test it.
-- [Mod File Reference](file-reference/index.md): what each package file does and which files the loader actually reads.
-- [Adding an Item](content/items/index.md): register an item through the current Lua dynamic-content API.
+- [Making Your First Mod](getting-started/index.md): create a package, manifest, script, and least-privilege permission request.
+- [Mod Packages and Permissions](mod-packages/index.md): package formats, manifest fields, capabilities, Reach × Tier, targeted addon grants, and consent.
+- [Capability Reference](capabilities/index.md): registered capability identifiers, reach, and consent tiers.
+- [LuaKT Modding API](lua-j/index.md): runtime model, globals, callbacks, and the complete script-facing API index.
+- [Settings API](settings/index.md): register settings, query them, mutate owned definitions, and use strike-through.
+- [Worldgen API](worldgen/index.md): passes, stages, writers, ordering, budgets, and queries.
+- [Addon and Hook API](addons/index.md): target-bound grants, hook declarations, interception, and safeguards.
+- [Audio Modding API](audio/index.md): playback, registration, spatial audio, and engine audio controls.
+- [Mod File Reference](file-reference/index.md): files the scanner and runtime actually use.
+- [Adding an Item](content/items/index.md): register persistent dynamic content from Lua.
+- [Custom Command API](custom-commands/index.md): application-side Kotlin command extension points.
 
-Reference material:
+## Source revision
 
-- [Mod Packages and Permissions](mod-packages/index.md): package formats, manifests, script discovery, dependencies, capabilities, and consent.
-- [LuaKT Modding API](lua-j/index.md): sandbox, lifecycle callbacks, engine APIs, legacy APIs, settings, scratchpads, and dynamic content.
-- [Audio Modding API](audio/index.md): playback, sound registration, spatial audio, engine controls, and bounded Lua mixer extensions.
-- [TESSELLATE Custom Command API](custom-commands/index.md): JSON command definitions and the Kotlin command extension interface.
+The engine-facing reference was checked against Tessellate source commit [`a3d13be`](https://github.com/TessellateEngine/Tessellate/commit/a3d13beed85568cc6196e7d21324f4b680a0d866) (2026-12-24). The documentation is not a promise that every API is permanently stable. When implementation changes, update the docs from source.
 
-The documentation is implementation-led. It distinguishes APIs mod authors can use today from application-side extension points and features that do not exist yet.
+The legacy capitalized Lua namespaces (`Settings`, `Commands`, `Player`, `World`, `Renderer`, and `System`) and the old `permissions.yml` / source-inspection permission flow were removed in TDD-035b. Current script APIs are lowercase and use invocation-time capability checks.
 
-## Documentation status
+## Contributing
 
-The engine API is under active development. Reference pages link to the Tessellate source revision they were checked against. If the implementation changes, update the docs from source rather than assuming old examples still work.
+Add Markdown files under `docs/`. Directories become navigation groups and Markdown files become pages. The site is built with [TingleDoculate](https://github.com/alert-bake/TingleDoculate).
 
-The LuaKT, package/permission, and audio references were checked against Tessellate commit [`57cceda`](https://github.com/alert-bake/Tessellate/commit/57cceda99c8a37dfc0f1622e7171d1fd36abfc19). Other pages may still describe an earlier source revision.
+From the repository root:
 
-## Contributing documentation
-
-Add Markdown files under `docs/`. Directories become navigation groups, and Markdown files become pages.
-
-This wiki is built with [TingleDoculate](https://github.com/alert-bake/TingleDoculate), a separate static documentation generator. Install it and run `tingledoculate build` from the repository root to generate the site.
+~~~sh
+python -m pip install "git+https://github.com/alert-bake/TingleDoculate.git"
+tingledoculate build
+tingledoculate serve
+~~~

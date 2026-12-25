@@ -1,18 +1,15 @@
 # Mod File Reference
 
-This page explains the files Tessellate's mod scanner and Lua runtime currently recognize. A file being recognized does not necessarily mean it is a general-purpose configuration API.
+Checked against [Tessellate source commit `a3d13be`](https://github.com/TessellateEngine/Tessellate/tree/a3d13beed85568cc6196e7d21324f4b680a0d866).
 
-The implementation reference is [Tessellate commit `4a3d720`](https://github.com/alert-bake/Tessellate/tree/4a3d7208bade413064af92b134bac1469ef640ea).
+This page describes files the current scanner and runtime recognize. A recognized file is not necessarily a general-purpose Lua configuration API.
 
 ## Package layout
-
-A normal folder mod can contain:
 
 ~~~text
 example_mod/
 ├── manifest.yml
 ├── Permissions.json
-├── permissions.yml
 ├── config.json
 ├── icon.png
 ├── init.lua
@@ -21,117 +18,80 @@ example_mod/
 └── scratchpad.json
 ~~~
 
-## Files
+## Package files
 
 | File | Required? | Purpose |
 | --- | --- | --- |
 | `manifest.yml` | Yes for normal packages | Mod identity, metadata, dependencies, and script list. |
-| `Permissions.json` | Only when capabilities are needed | Declares capabilities for the newer permission system. |
-| `permissions.yml` | Only when legacy protected APIs are used | Declares permissions for older capitalized Lua APIs. |
-| `config.json` | No | Recognized and retained as a config payload by the mod manager. It is not automatically exposed as a Lua settings/config API. |
+| `Permissions.json` | Only when capabilities are needed | Declares the newer capability system's requested access. |
+| `config.json` | No | Recognized and retained as a config payload; not automatically exposed as a Lua config API. |
 | `icon.png` | No | Optional package icon. |
-| `pack_icon.png`, `logo.png` | No | Fallback icon filenames if no valid manifest icon is provided. |
+| `pack_icon.png`, `logo.png` | No | Fallback icon filenames when no valid manifest icon is provided. |
 | `*.lua` | At least one useful script | Lua source executed by the mod runtime. |
-| `scratchpad.json` | Runtime-generated | Mod-global persistent Lua scratchpad saved by `tessellate.saveScratchpad()`. A separate world-scoped file is stored under `saves/<worldId>/mods/<modId>/scratchpad.json`. |
+| `scratchpad.json` | Runtime-generated | Mod-global persistent scratchpad saved by `tessellate.saveScratchpad()`. |
 
-## `manifest.yml`
+The old `permissions.yml` file and capitalized legacy API permission system were removed. Do not add `permissions.yml` to new mods.
 
-The manifest is the package's identity and script entry point. The required field is `id`.
-
-~~~yaml
-id: example_mod
-name: Example Mod
-version: 1.0.0
-author: Example Author
-description: A mod example.
-
-dependencies:
-  - another_mod
-
-scripts:
-  - init.lua
-  - scripts/extra.lua
-~~~
-
-See [Mod Packages and Permissions](../mod-packages/index.md#manifestyml) for all fields and aliases.
-
-## `Permissions.json`
-
-This file declares capabilities used by the lowercase Lua APIs and restricted libraries.
+## Permissions.json
 
 ~~~json
 {
   "permissions": [
     {
       "id": "world.read",
-      "reason": "Shows nearby block and entity information."
+      "reason": "Display nearby block information."
     },
-    "content.register"
+    "player.read"
   ]
 }
 ~~~
 
-Capability entries may be strings or objects with an `id` (or `capability`) and an optional `reason`. Object entries default to enabled unless `granted`, `enabled`, or `allow` explicitly disables them. Reasons are sanitized and limited to 280 characters.
+Entries may be strings or objects with `id` / `capability`, optional `reason`, and optional `granted`, `enabled`, or `allow` booleans. The file also accepts `capabilities` in place of `permissions`, a root array, and boolean maps. Unknown capability names do not grant access.
 
-A capability declaration is a request, not an automatic grant. The user must approve the current capability set. That request should contain only capabilities the mod actually uses. An unused permission is not harmless padding; it is an unnecessary demand for trust. Do not add permissions for hypothetical future features, and do not request broader access when a narrower capability does the job. See the [capability reference](../lua-j/index.md#capability-reference).
-
-## `permissions.yml`
-
-This separate file declares legacy protected permissions for capitalized APIs:
-
-~~~yaml
-mod_id: example_mod
-name: Example Mod
-permissions:
-  - commands.execute
-  - player.cheats
-~~~
-
-Do not put newer capabilities such as `content.register` here. See [Legacy protected permissions](../lua-j/index.md#legacy-protected-permissions).
-
-## `config.json`
-
-The scanner recognizes this file and retains its text in the loaded mod record. The current Lua runtime does not automatically parse it into a `config` table or expose generic config read/write functions.
-
-Do not assume that adding arbitrary keys here makes them available to your Lua scripts.
+Addon capabilities must be target-bound with `targetModId` (or `target`). See [Mod Packages and Permissions](../mod-packages/index.md).
 
 ## Lua scripts
 
-The manifest's `scripts` list controls which Lua files are loaded and in what order. If the list is omitted or empty, the scanner discovers only direct-child `.lua` files, sorts `init.lua` first, then sorts the remaining filenames.
+The manifest's `scripts` list controls which Lua files are loaded and in what order. If omitted or empty, the scanner discovers only direct-child `.lua` files, sorts `init.lua` first, then sorts the remaining filenames. Nested scripts must be listed explicitly.
 
-Nested scripts such as `scripts/extra.lua` must be explicitly listed.
+Each script receives an isolated environment and callback state. A `core: true` script is critical for mod-failure handling.
 
-Each script has an isolated Lua environment and its own callback state. Use the shared persistent scratchpad when your mod needs mod-level saved data.
+## scratchpad.json
 
-## `scratchpad.json`
-
-The runtime owns this file. In Lua:
+The runtime owns this file. Example:
 
 ~~~lua
 local data = tessellate.getScratchpad()
-
 data.exampleCounter = (data.exampleCounter or 0) + 1
-
 tessellate.saveScratchpad()
 ~~~
 
-The scratchpad supports JSON-compatible booleans, finite numbers, strings, and nested tables. Cycles, unsupported values, and excessive nesting/entry counts are rejected. Default limits are 4 MiB serialized size, 32 levels deep, and 10,000 entries.
+A separate world-scoped scratchpad is available through `getWorldScratchpad()` and `saveWorldScratchpad()`.
 
-## Runtime-owned files outside the package
+Scratchpads accept JSON-compatible booleans, finite numbers, strings, and nested tables. Cycles, unsupported values, excessive nesting, and excessive entry counts are rejected. Default limits are 4 MiB, 32 levels deep, and 10,000 entries. The capability `content.pleaseNitrousMoreScratchpad` escalates the byte limit.
+
+## Runtime-owned data outside the package
 
 - Mod-global scratchpad: `mods/<modId>/scratchpad.json`.
-- World-scoped scratchpad: `saves/<worldId>/mods/<modId>/scratchpad.json`, one per mod per world.
-- Mod log: `logs/mods/<modId>/mod.log`, with a rotating bounded file and a separate in-memory live buffer.
-- Consent state: app-level `mod_consents.json`; do not treat this as mod data.
+- World-scoped scratchpad: `saves/<worldId>/mods/<modId>/scratchpad.json`.
+- Mod log: `logs/mods/<modId>/mod.log`.
+- Consent state: app-level `mod_consents.json`; it is not mod-owned configuration.
 
-The file API applies path confinement and symlink checks. The protected filenames `Permissions.json`, `manifest.yml`, `granted.json`, `consent.json`, and `mod_consents.json` are denied even when ordinary broader file scopes or the symlink-escalation capability are present. Protected-file access requires the separate Ultra-tier capability as well as a filesystem-access capability (`files.io`, `files.io.extra`, `files.io.othermods`, or the symlink-escalation capability). Ultra by itself grants no file access.
+## Dynamic content
 
-## Content files: an important current limitation
+Registry bootstrap understands JSON content directories such as `blocks/`, `items/`, `recipes/`, `materials/`, and `worldgen/` when the application explicitly supplies those directories. The current mod package scanner does not automatically connect every package's `content/` folder to registry bootstrap.
 
-Tessellate's registry bootstrap understands JSON content directories such as `blocks/`, `items/`, `recipes/`, `materials/`, and `worldgen/`. It can read those directories from base assets and from filesystem directories explicitly passed to its `modContentDirs` bootstrap argument.
+The supported Lua route is `tessellate.registerContent(jsonString)` with `content.register`. It validates and persists a definition for a later registry bootstrap. It does not hot-register content into the running session. See [Adding an Item](../content/items/index.md).
 
-However, the current mod package scanner does not automatically connect every folder/ZIP/TMOD package's `content/` directory to that bootstrap argument. A `content/items/example.json` file placed inside an ordinary mod package is therefore **not a guaranteed working item-registration method** today.
+## Restricted filesystem API
 
-For a Lua mod, the supported package-level route is `tessellate.registerContent(jsonString)` with the `content.register` capability. It validates and persists dynamic content for a later registry bootstrap. See [Adding an Item](../content/items/index.md).
+The Lua `io` library applies path confinement, symlink checks, and invocation-time authorization. Protected files include `Permissions.json`, `manifest.yml`, `granted.json`, `consent.json`, and `mod_consents.json`. Access to protected files requires both the Ultra protected-file capability and a filesystem capability.
 
-This distinction is intentional: the docs should describe what the current loader actually wires up, not what a future content-pack integration might support.
+`io.stdin`, `io.tmpfile`, and `io.popen` are disabled. The `os` library disables shell/environment/filesystem primitives such as `execute`, `getenv`, `remove`, `rename`, and `tmpname`.
+
+## Source references
+
+- [ModScanner.kt](https://github.com/TessellateEngine/Tessellate/blob/a3d13beed85568cc6196e7d21324f4b680a0d866/app/src/main/java/com/nitrous/tessellate/modding/ModScanner.kt)
+- [LuaModRuntime.kt](https://github.com/TessellateEngine/Tessellate/blob/a3d13beed85568cc6196e7d21324f4b680a0d866/app/src/main/java/com/nitrous/tessellate/modding/LuaModRuntime.kt)
+- [TessellateIoLib.kt](https://github.com/TessellateEngine/Tessellate/blob/a3d13beed85568cc6196e7d21324f4b680a0d866/app/src/main/java/com/nitrous/tessellate/modding/TessellateIoLib.kt)
+- [TessellateOsLib.kt](https://github.com/TessellateEngine/Tessellate/blob/a3d13beed85568cc6196e7d21324f4b680a0d866/app/src/main/java/com/nitrous/tessellate/modding/TessellateOsLib.kt)
