@@ -49,7 +49,8 @@ Supported fields:
 | `author` | Author text. `authors` is accepted as an alias. |
 | `description` | Optional description. Folded and literal block scalars are supported. |
 | `type` | Mod type, including `content` and `engine`. Engine audio controls require an engine mod type as well as Engine-tier consent. |
-| `icon` | Optional icon path inside the package. |
+| `icon` | Optional icon path inside the package. `icon_path`, `logo`, and `logofile` are accepted aliases. |
+| `stable_id` | Optional stable identity token for persisted settings ownership. `stableid` and `identity` are accepted aliases. |
 | `links` | Optional label-to-URL map. |
 | `dependencies` | Required mod IDs. `depends` and `requires` are aliases. |
 | `scripts` | Ordered Lua script paths, optionally with a `core` flag. |
@@ -63,6 +64,10 @@ If `scripts` is omitted or empty, only direct-child `.lua` files are discovered 
 An optional root-level `config.json` is read by the Mods screen and can expose boolean, integer, float, and string values for the player to edit. It supports flat primitive maps and structured entry schemas; see [Mod File Reference](../file-reference/index.md#configjson-and-the-mods-screen-config-ui) for examples.
 
 Folder mods persist edits to their own `config.json`. ZIP and `.tmod` archives remain untouched; their edited values are saved as app-side overrides under `mods_config/<modId>.json`. This is not a Lua configuration namespace.
+
+### Manifest parser scope
+
+`manifest.yml` is parsed by Tessellate's deterministic YAML subset parser, not a general-purpose YAML implementation. It supports scalar fields, quoted values, folded/literal description blocks, nested `links` maps, inline or bullet dependency lists, and script entries with optional `core` flags. Keep manifests within those forms; YAML features outside that subset are not guaranteed to parse as expected.
 
 ## Permissions.json
 
