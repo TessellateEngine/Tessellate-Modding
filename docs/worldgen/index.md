@@ -1,6 +1,6 @@
 # Worldgen Lua API
 
-Checked against [Tessellate source commit `a3d13be`](https://github.com/TessellateEngine/Tessellate/tree/a3d13beed85568cc6196e7d21324f4b680a0d866).
+Checked against [Tessellate source commit `eb7a0c7`](https://github.com/TessellateEngine/Tessellate/tree/eb7a0c7265b089161d3f8f92a78e2fc664c184ed).
 
 Worldgen uses one ordered pass pipeline. The four stages execute in this order:
 
@@ -84,6 +84,16 @@ The base `listPasses(stage?)`, `getOrdering(passId)`, and `getCompatConflicts(st
 - `worldgen.onPassComplete(passId, callback)` requires `worldgen.hook.register`. Callback payload: `passId`, `stage`, `writes`, `durationMs`.
 - `worldgen.onStageComplete(stage, callback)` requires `worldgen.hook.register`. Callback payload: `stage`, `passesCompleted`, `durationMs`.
 
+## LOD integration and events
+
+The current bridge also exposes:
+
+- `worldgen.getChunkRevision(chunkX, chunkZ)` requires `worldgen.query` and returns the latest known revision for that chunk column.
+- `worldgen.invalidateLod(chunkX, chunkZ)` requires `worldgen.lod.invalidate` and queues invalidation for that column.
+- `worldgen.onLodInvalidated(callback)` requires `worldgen.event` and subscribes to LOD invalidation notifications.
+
+These calls do not register a generation pass and do not grant arbitrary access to the renderer. Use the pass pipeline for world-generation writes; use LOD invalidation only when a supported change requires the distant-view representation to be regenerated.
+
 ## Error handling
 
 Query calls return:
@@ -96,6 +106,6 @@ Hot writer calls return a bare integer code. Branch on the numeric code; the opt
 
 ## Source references
 
-- [LuaWorldgenApi.kt](https://github.com/TessellateEngine/Tessellate/blob/a3d13beed85568cc6196e7d21324f4b680a0d866/app/src/main/java/com/nitrous/tessellate/modding/LuaWorldgenApi.kt)
-- [WorldgenPipelineManager.kt](https://github.com/TessellateEngine/Tessellate/blob/a3d13beed85568cc6196e7d21324f4b680a0d866/core/src/main/java/com/nitrous/tessellate/worldgen/WorldgenPipelineManager.kt)
-- [WorldgenBulkWriter.kt](https://github.com/TessellateEngine/Tessellate/blob/a3d13beed85568cc6196e7d21324f4b680a0d866/core/src/main/java/com/nitrous/tessellate/worldgen/WorldgenBulkWriter.kt)
+- [LuaWorldgenApi.kt](https://github.com/TessellateEngine/Tessellate/blob/eb7a0c7265b089161d3f8f92a78e2fc664c184ed/game/app/src/main/java/com/nitrous/tessellate/modding/LuaWorldgenApi.kt)
+- [WorldgenPipelineManager.kt](https://github.com/TessellateEngine/Tessellate/blob/eb7a0c7265b089161d3f8f92a78e2fc664c184ed/game/core/src/main/java/com/nitrous/tessellate/worldgen/WorldgenPipelineManager.kt)
+- [WorldgenBulkWriter.kt](https://github.com/TessellateEngine/Tessellate/blob/eb7a0c7265b089161d3f8f92a78e2fc664c184ed/game/core/src/main/java/com/nitrous/tessellate/worldgen/WorldgenBulkWriter.kt)
