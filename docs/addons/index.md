@@ -1,6 +1,6 @@
 # Addon and Hook API
 
-Checked against [Tessellate source commit `a3d13be`](https://github.com/TessellateEngine/Tessellate/tree/a3d13beed85568cc6196e7d21324f4b680a0d866).
+Checked against [Tessellate source commit `eb7a0c7`](https://github.com/TessellateEngine/Tessellate/tree/eb7a0c7265b089161d3f8f92a78e2fc664c184ed).
 
 The addon model is target-bound. An addon declares a capability grant for a specific target mod, and the runtime checks the target identity and resource owner again when the operation is invoked.
 
@@ -112,6 +112,8 @@ Interceptors can observe, modify, or cancel. A cancellation aborts hook dispatch
 
 ## Mod identity and lifecycle queries
 
+The `addon.info.get(targetModId)` query returns information about a target through the addon's stable-identity-aware manager. It is distinct from `addon.<namespace>.checkAccess` and does not grant resource mutation.
+
 The `mod` namespace also exposes:
 
 - `mod.isLoaded(modId?)`
@@ -130,6 +132,6 @@ Manifest dependencies are fail-closed: a required dependency must be available f
 
 ## Source references
 
-- [AddonManager.kt](https://github.com/TessellateEngine/Tessellate/blob/a3d13beed85568cc6196e7d21324f4b680a0d866/core/src/main/java/com/nitrous/tessellate/modding/AddonManager.kt)
-- [LuaToastAndAddonApi.kt](https://github.com/TessellateEngine/Tessellate/blob/a3d13beed85568cc6196e7d21324f4b680a0d866/app/src/main/java/com/nitrous/tessellate/modding/LuaToastAndAddonApi.kt)
-- [ModCapabilities.kt](https://github.com/TessellateEngine/Tessellate/blob/a3d13beed85568cc6196e7d21324f4b680a0d866/core/src/main/java/com/nitrous/tessellate/modding/ModCapabilities.kt)
+- [AddonManager.kt](https://github.com/TessellateEngine/Tessellate/blob/eb7a0c7265b089161d3f8f92a78e2fc664c184ed/game/core/src/main/java/com/nitrous/tessellate/modding/AddonManager.kt)
+- [LuaToastAndAddonApi.kt](https://github.com/TessellateEngine/Tessellate/blob/eb7a0c7265b089161d3f8f92a78e2fc664c184ed/game/app/src/main/java/com/nitrous/tessellate/modding/LuaToastAndAddonApi.kt)
+- [ModCapabilities.kt](https://github.com/TessellateEngine/Tessellate/blob/eb7a0c7265b089161d3f8f92a78e2fc664c184ed/game/core/src/main/java/com/nitrous/tessellate/modding/ModCapabilities.kt)
