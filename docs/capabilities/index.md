@@ -58,6 +58,7 @@ The five namespaces are `content`, `settings`, `worldgen`, `audio`, and `scratch
 
 | Tier | Pattern |
 | --- | --- |
+| Normal | `addon.info.read` (target-bound) |
 | Normal | `addon.<namespace>.add` |
 | Normal | `addon.<namespace>.modify` |
 | Normal | `addon.<namespace>.remove` |
