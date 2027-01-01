@@ -12,7 +12,7 @@ On Android, packages are scanned from:
 Android/data/com.nitrous.tessellate/files/mods/
 ~~~
 
-Only direct children of `mods/` are scanned as packages. Folder packages need `manifest.yml`. An archive must contain its manifest at the archive root or one directory below it.
+Only direct children of `mods/` are considered. Normal folder packages need `manifest.yml`; archives must contain the manifest at the archive root or one directory below it. A compatibility fallback also loads direct-child folders containing `.lua` files but no manifest as legacy script-only mods. Those legacy folders do not have normal manifest metadata or a declared permission file, so new mods should use the manifest package format.
 
 ## Manifest
 
@@ -57,6 +57,12 @@ Supported fields:
 Dependencies are resolved before scripts execute. The resolver uses deterministic topological ordering and reports missing/disabled dependencies, duplicate IDs, and cycles. Version-constraint text may be retained, but the current resolver checks dependency availability by ID; it does not enforce version constraints.
 
 If `scripts` is omitted or empty, only direct-child `.lua` files are discovered automatically. `init.lua` is sorted first. Nested scripts must be listed.
+
+## Mod configuration file
+
+An optional root-level `config.json` is read by the Mods screen and can expose boolean, integer, float, and string values for the player to edit. It supports flat primitive maps and structured entry schemas; see [Mod File Reference](../file-reference/index.md#configjson-and-the-mods-screen-config-ui) for examples.
+
+Folder mods persist edits to their own `config.json`. ZIP and `.tmod` archives remain untouched; their edited values are saved as app-side overrides under `mods_config/<modId>.json`. This is not a Lua configuration namespace.
 
 ## Permissions.json
 
