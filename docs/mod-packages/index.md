@@ -1,6 +1,6 @@
 # Mod Packages and Permissions
 
-This page describes the current package scanner and capability-consent system. It is checked against [Tessellate source commit `a3d13be`](https://github.com/TessellateEngine/Tessellate/tree/a3d13beed85568cc6196e7d21324f4b680a0d866).
+This page describes the current package scanner and capability-consent system. It is checked against [Tessellate source commit `eb7a0c7`](https://github.com/TessellateEngine/Tessellate/tree/eb7a0c7265b089161d3f8f92a78e2fc664c184ed).
 
 ## Package formats and install location
 
@@ -162,7 +162,7 @@ Changing a mod's enabled state does not hot-reload the current runtime. Restart 
 
 ## Implementation references
 
-- [ModScanner.kt](https://github.com/TessellateEngine/Tessellate/blob/a3d13beed85568cc6196e7d21324f4b680a0d866/app/src/main/java/com/nitrous/tessellate/modding/ModScanner.kt)
-- [ModManifestParser.kt](https://github.com/TessellateEngine/Tessellate/blob/a3d13beed85568cc6196e7d21324f4b680a0d866/app/src/main/java/com/nitrous/tessellate/modding/ModManifestParser.kt)
-- [ModCapabilities.kt](https://github.com/TessellateEngine/Tessellate/blob/a3d13beed85568cc6196e7d21324f4b680a0d866/core/src/main/java/com/nitrous/tessellate/modding/ModCapabilities.kt)
-- [ModConsentStore.kt](https://github.com/TessellateEngine/Tessellate/blob/a3d13beed85568cc6196e7d21324f4b680a0d866/app/src/main/java/com/nitrous/tessellate/modding/ModConsentStore.kt)
+- [ModScanner.kt](https://github.com/TessellateEngine/Tessellate/blob/eb7a0c7265b089161d3f8f92a78e2fc664c184ed/game/app/src/main/java/com/nitrous/tessellate/modding/ModScanner.kt)
+- [ModManifestParser.kt](https://github.com/TessellateEngine/Tessellate/blob/eb7a0c7265b089161d3f8f92a78e2fc664c184ed/game/app/src/main/java/com/nitrous/tessellate/modding/ModManifestParser.kt)
+- [ModCapabilities.kt](https://github.com/TessellateEngine/Tessellate/blob/eb7a0c7265b089161d3f8f92a78e2fc664c184ed/game/core/src/main/java/com/nitrous/tessellate/modding/ModCapabilities.kt)
+- [ModConsentStore.kt](https://github.com/TessellateEngine/Tessellate/blob/eb7a0c7265b089161d3f8f92a78e2fc664c184ed/game/app/src/main/java/com/nitrous/tessellate/modding/ModConsentStore.kt)
