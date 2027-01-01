@@ -76,8 +76,9 @@ A mod can register and unregister its own sound definitions. This is not dynamic
 Own-voice ATC observation uses `audio.atc.observe`:
 
 - `getATCState()`, `getATCThresholds()`
+- `getVoiceBudget()`, `getVoiceAllocation()`, `getMixerConfiguration()`
 
-The same observation capability can read voice-budget/allocation and mixer-configuration telemetry. Engine mods can also read the corresponding telemetry with the matching Engine capability.
+The same observation capability can read ATC state and thresholds. Voice-budget/allocation and mixer-configuration telemetry use their corresponding Engine capability for engine mods, or `audio.atc.observe` as the fallback observer permission.
 
 Configuration operations:
 
