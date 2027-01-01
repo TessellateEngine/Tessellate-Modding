@@ -1,6 +1,6 @@
 # Mod Settings API
 
-Checked against [Tessellate source commit `a3d13be`](https://github.com/TessellateEngine/Tessellate/tree/a3d13beed85568cc6196e7d21324f4b680a0d866).
+Checked against [Tessellate source commit `eb7a0c7`](https://github.com/TessellateEngine/Tessellate/tree/eb7a0c7265b089161d3f8f92a78e2fc664c184ed).
 
 Tessellate mod settings are organized as **Tab → Section → Setting**. A section is the registration unit. A mod can create its own settings island or register mod-owned sections inside a vanilla tab.
 
@@ -123,8 +123,19 @@ The event callbacks are:
 
 Callbacks receive event payloads describing the affected setting/target and change. Subscriber limits apply.
 
+## Settings islands
+
+The Lua bridge includes a separate settings-island API:
+
+- `settings.registerIsland(tableOrJson)` requires `settings.island.register`.
+- `settings.registerTab(tableOrJson)` requires `settings.island.register`.
+- `settings.getIsland(islandId?)` requires `settings.island.read`.
+- `settings.onIslandChanged(callback)` requires `settings.island.read`.
+
+The registration methods accept either a Lua table or a JSON string. Ownership is assigned by the runtime, not by an owner field supplied by the script. A mod cannot add a tab to an island owned by another mod. The query returns island metadata, tab order, and tab summaries; it is not a generic way to rewrite another mod's settings.
+
 ## References
 
-- [ModSettingsRegistrationService.kt](https://github.com/TessellateEngine/Tessellate/blob/a3d13beed85568cc6196e7d21324f4b680a0d866/app/src/main/java/com/nitrous/tessellate/settings/ModSettingsRegistrationService.kt)
-- [LuaModRuntime.kt](https://github.com/TessellateEngine/Tessellate/blob/a3d13beed85568cc6196e7d21324f4b680a0d866/app/src/main/java/com/nitrous/tessellate/modding/LuaModRuntime.kt)
-- [LuaApiCompletionBridge.kt](https://github.com/TessellateEngine/Tessellate/blob/a3d13beed85568cc6196e7d21324f4b680a0d866/app/src/main/java/com/nitrous/tessellate/modding/LuaApiCompletionBridge.kt)
+- [ModSettingsRegistrationService.kt](https://github.com/TessellateEngine/Tessellate/blob/eb7a0c7265b089161d3f8f92a78e2fc664c184ed/game/app/src/main/java/com/nitrous/tessellate/settings/ModSettingsRegistrationService.kt)
+- [LuaModRuntime.kt](https://github.com/TessellateEngine/Tessellate/blob/eb7a0c7265b089161d3f8f92a78e2fc664c184ed/game/app/src/main/java/com/nitrous/tessellate/modding/LuaModRuntime.kt)
+- [LuaApiCompletionBridge.kt](https://github.com/TessellateEngine/Tessellate/blob/eb7a0c7265b089161d3f8f92a78e2fc664c184ed/game/app/src/main/java/com/nitrous/tessellate/modding/LuaApiCompletionBridge.kt)
