@@ -1,6 +1,6 @@
 # Audio Modding API
 
-Checked against [Tessellate source commit `a3d13be`](https://github.com/TessellateEngine/Tessellate/tree/a3d13beed85568cc6196e7d21324f4b680a0d866).
+Checked against [Tessellate source commit `eb7a0c7`](https://github.com/TessellateEngine/Tessellate/tree/eb7a0c7265b089161d3f8f92a78e2fc664c184ed).
 
 The Lua API is exposed through the global `audio` table. Sound registration is separate from `tessellate.registerContent`. Every playback handle is owned by the calling mod unless a specific cross-mod capability permits an operation on another mod's voice.
 
@@ -100,6 +100,16 @@ ATC override modes are `automatic`, `protected`, and `force_cull`. The protected
 
 Both require `engine.audio.mixer.extension`. Extensions are bounded and budget-metered. The options object includes an ID, mode (`block` or `sample`), a `process` function, and optional state table. Per-sample mode additionally requires `audio.pleaseNitrousINeedPerSampleLuaIBeg`. `audio.moreAudioBudget` increases the extension's instruction budget.
 
+## Audio events and voice-tier query
+
+The current API adds:
+
+- `audio.getVoiceTier()` requires `audio.query` and returns the active voice-tier index.
+- `audio.onVoiceTierChanged(callback)` requires `audio.event`.
+- `audio.onAtcCull(callback)` requires `audio.event`.
+
+The event subscriptions are bounded and owned by the registering mod. They do not grant cross-mod voice visibility or control; those remain separate capabilities.
+
 ## Handle ownership
 
 Playback calls return a handle table containing an ID and `ownerModId`. Keep the returned handle and pass it back to the API. The runtime checks ownership on handle use. A foreign handle without the cross-mod control capability is rejected.
@@ -112,5 +122,5 @@ The audio API is backend-independent. On Android, the runtime selects the availa
 
 ## Source references
 
-- [LuaAudioApi.kt](https://github.com/TessellateEngine/Tessellate/blob/a3d13beed85568cc6196e7d21324f4b680a0d866/app/src/main/java/com/nitrous/tessellate/modding/LuaAudioApi.kt)
-- [ModCapabilities.kt](https://github.com/TessellateEngine/Tessellate/blob/a3d13beed85568cc6196e7d21324f4b680a0d866/core/src/main/java/com/nitrous/tessellate/modding/ModCapabilities.kt)
+- [LuaAudioApi.kt](https://github.com/TessellateEngine/Tessellate/blob/eb7a0c7265b089161d3f8f92a78e2fc664c184ed/game/app/src/main/java/com/nitrous/tessellate/modding/LuaAudioApi.kt)
+- [ModCapabilities.kt](https://github.com/TessellateEngine/Tessellate/blob/eb7a0c7265b089161d3f8f92a78e2fc664c184ed/game/core/src/main/java/com/nitrous/tessellate/modding/ModCapabilities.kt)
