@@ -21,14 +21,17 @@ The standard-library allowlist is Base, String, Math, Table, Coroutine, Bit32, a
 | `player` | Read player state and attributes, modify attributes, and subscribe to player events. |
 | `camera` | Read camera position/direction and the WAWLA targeted-block snapshot. |
 | `settings` | Read/write existing settings, register mod settings, query settings metadata, and observe strike state. |
-| `game` | Read game information and runtime capability state. |
+| `game` | Read game information, runtime capability state, and device/memory/thermal diagnostics. |
 | `logging` | Write/read mod logs, post alerts, inspect filtered Logcat, and adjust log levels. |
 | `benchmark` | Query the latest benchmark and request/cancel recalibration. |
 | `simd` | Query SIMD kernel availability and enable/disable eligible paths. |
 | `audio` | Play, query, register, and control audio. See the dedicated audio reference. |
-| `ui` | Display and manage structured Toasty notifications. |
+| `ui` | Display and manage structured Toasty notifications and Debug HUD lines. |
 | `addon` | Use target-bound addon operations for supported resource namespaces. |
 | `mod` | Declare mod type/capabilities, query mod identity/load state, and declare/fire hooks. |
+| `content` | Query registered content identities/descriptors and observe registrations. |
+| `engine` | Read engine-level diagnostics; requires an Engine mod and Engine-tier consent. |
+| `files` | List/delete files through the same path authorizer as restricted `io`. |
 | `tessellate` | Lifecycle callbacks, dynamic content registration, scratchpads, critical-script declaration, and startup timings. |
 | `os` / `io` | Restricted standard libraries with invocation-time capability checks. |
 
@@ -169,7 +172,7 @@ Existing settings:
 
 ## game and logging
 
-`game.getInfo()` requires `game.info.read` and returns basic version/platform/runtime state. `game.getFullInfo()` requires `game.info.full.read` and adds renderer, world, settings, and registry telemetry. `game.getCapabilities()` requires `game.capabilities.read` and returns platform, API level, audio capabilities, and SIMD per-path state.
+`game.getInfo()` requires `game.info.read` and returns basic version/platform/runtime state. `game.getFullInfo()` requires `game.info.full.read` and adds renderer, world, settings, and registry telemetry. `game.getCapabilities()` requires `game.capabilities.read` and returns platform, API level, audio capabilities, and SIMD per-path state. `game.getDiagnostics()` requires `game.diagnostics.read` and returns memory, thermal-source, and device snapshots.
 
 `logging` functions:
 
@@ -224,6 +227,53 @@ All operations require `ui.toast`. `show` accepts a JSON string and returns an A
 - `mod.getOwnIdentity()`, `getNativeCapabilities()`, `getCapabilities()`, `getDependents()`, `isEnabled(modId)`
 
 Identity/capability introspection requires `mod.self.read`. Loaded-mod queries are ungated Self/Normal queries. The addon namespace is described in [Addon and Hook API](../addons/index.md).
+
+
+## content
+
+The `content` namespace is read-only except for its event subscription:
+
+| Function | Capability | Notes |
+| --- | --- | --- |
+| `content.get(id, type)` | `content.read` | Returns a content identity or nil inside a QueryResult. |
+| `content.getInfo(id, type)` | `content.read` | Returns a descriptor with type-specific fields. |
+| `content.list(type?)` | `content.read` | Lists registered content; omit the type to list all supported types. |
+| `content.onContentRegistered(callback)` | `content.event` | Observes content-registration events. |
+
+The type argument uses the engine's registered content type wire names. Descriptor fields vary by type; do not assume all content categories share one schema.
+
+## Additional world, player, and worldgen APIs
+
+- `world.getDistanceTier(x, y, z)` requires `world.simulation.read`.
+- `world.getDimension()` requires `world.simulation.read` and returns `{ id, buildMin, buildMax }`.
+- `world.onChunkGenerated(callback)` and `world.onLodUpdated(callback)` require `world.event.chunk`.
+- `player.getAttributeInfo(key)` requires `player.attribute.read` and returns base/final values, bounds, and active modifiers.
+- `player.onAttributeChanged(key, callback)` requires `player.event`.
+- `worldgen.getChunkRevision(cx, cz)` requires `worldgen.query`.
+- `worldgen.invalidateLod(cx, cz)` requires `worldgen.lod.invalidate`.
+- `worldgen.onLodInvalidated(callback)` requires `worldgen.event`.
+
+## Settings islands
+
+In addition to tab/section/setting registration:
+
+- `settings.registerIsland(tableOrJson)` and `settings.registerTab(tableOrJson)` require `settings.island.register`.
+- `settings.getIsland(islandId?)` and `settings.onIslandChanged(callback)` require `settings.island.read`.
+
+The Lua-table and JSON-string forms use the same schema. A mod may register tabs only in an island it owns.
+
+## Engine and files
+
+- `engine.getDiagnostics()` requires both `type: engine` and `engine.diagnostics.read`. It returns engine-level tick-cost and subsystem-memory snapshots.
+- `files.list(path?)` and `files.delete(path)` require `files.io` and pass through `ModFilesystemAuthorizer`. They do not bypass path scope, symlink checks, or protected-file rules.
+
+## Additional events and introspection
+
+- `mod.getInfo()` and `mod.onConsentChanged(callback)` require `mod.self.read`.
+- `addon.info.get(targetModId)` queries target information through the addon's identity-aware lookup.
+- `audio.getVoiceTier()` requires `audio.query`.
+- `audio.onVoiceTierChanged(callback)` and `audio.onAtcCull(callback)` require `audio.event`.
+- `ui.debugHud.addLine(providerId, column, source, placement, anchorOrSlot, cadence)`, `removeLine(providerId)`, `hideVanillaLine(id)`, `restoreVanillaLine(id)`, and `clear()` require `ui.debugHud`. A source may be text, a table of lines, or a callback; provider limits apply.
 
 ## Result conventions
 
