@@ -53,6 +53,6 @@ The Kotlin `Command` interface and `CommandRegistry.register` remain application
 
 ## Implementation references
 
-- [Command.kt](https://github.com/TessellateEngine/Tessellate/blob/a3d13beed85568cc6196e7d21324f4b680a0d866/app/src/main/java/com/nitrous/tessellate/command/Command.kt)
-- [CommandRegistry.kt](https://github.com/TessellateEngine/Tessellate/blob/a3d13beed85568cc6196e7d21324f4b680a0d866/app/src/main/java/com/nitrous/tessellate/command/CommandRegistry.kt)
-- [AndroidRegistryBootstrap.kt](https://github.com/TessellateEngine/Tessellate/blob/a3d13beed85568cc6196e7d21324f4b680a0d866/app/src/main/java/com/nitrous/tessellate/registry/AndroidRegistryBootstrap.kt)
+- [Command.kt](https://github.com/TessellateEngine/Tessellate/blob/eb7a0c7265b089161d3f8f92a78e2fc664c184ed/game/app/src/main/java/com/nitrous/tessellate/command/Command.kt)
+- [CommandRegistry.kt](https://github.com/TessellateEngine/Tessellate/blob/eb7a0c7265b089161d3f8f92a78e2fc664c184ed/game/app/src/main/java/com/nitrous/tessellate/command/CommandRegistry.kt)
+- [AndroidRegistryBootstrap.kt](https://github.com/TessellateEngine/Tessellate/blob/eb7a0c7265b089161d3f8f92a78e2fc664c184ed/game/app/src/main/java/com/nitrous/tessellate/registry/AndroidRegistryBootstrap.kt)
