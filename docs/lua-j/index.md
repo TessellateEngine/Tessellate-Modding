@@ -22,10 +22,8 @@ The standard-library allowlist is Base, String, Math, Table, Coroutine, Bit32, a
 | `camera` | Read camera position/direction and the WAWLA targeted-block snapshot. |
 | `settings` | Read/write existing settings, register mod settings, query settings metadata, and observe strike state. |
 | `game` | Read game information, runtime capability state, and device/memory/thermal diagnostics. |
-| `simd` | Query and change runtime SIMD kernel-path availability. |
 | `logging` | Write/read mod logs, post alerts, inspect filtered Logcat, and adjust log levels. |
 | `benchmark` | Query the latest benchmark and request/cancel recalibration. |
-| `simd` | Query SIMD kernel availability and enable/disable eligible paths. |
 | `audio` | Play, query, register, and control audio. See the dedicated audio reference. |
 | `ui` | Display and manage structured Toasty notifications and Debug HUD lines. |
 | `addon` | Use target-bound addon operations for supported resource namespaces. |
@@ -224,7 +222,6 @@ All operations require `ui.toast`. `show` accepts a JSON string and returns an A
 - `mod.isLoaded(modId?)`, `mod.getLoadedMods()`
 - `mod.declareHook(namespace, hookName, defaultCallback?)`
 - `mod.fireHook(namespace, hookName, data)`
-- `mod.onUnload(callback)`, `onReload(callback)`, `onResolve(callback)`
 - `mod.getOwnIdentity()`, `getNativeCapabilities()`, `getCapabilities()`, `getDependents()`, `isEnabled(modId)`
 
 Identity/capability introspection requires `mod.self.read`. Loaded-mod queries are ungated Self/Normal queries. The addon namespace is described in [Addon and Hook API](../addons/index.md).
@@ -298,7 +295,6 @@ The Lua-table and JSON-string forms use the same schema. A mod may register tabs
 - `addon.info.get(targetModId)` requires the target-bound `addon.info.read` grant for that target and returns its declared hooks and connected addons.
 - `audio.getVoiceTier()` requires `audio.query`.
 - `audio.onVoiceTierChanged(callback)` and `audio.onAtcCull(callback)` require `audio.event`.
-- `ui.debugHud.addLine(providerId, column, source, placement, anchorOrSlot, cadence)`, `removeLine(providerId)`, `hideVanillaLine(id)`, `restoreVanillaLine(id)`, and `clear()` require `ui.debugHud`. A source may be text, a table of lines, or a callback; provider limits apply.
 
 ## Result conventions
 
