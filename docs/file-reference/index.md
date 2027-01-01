@@ -24,7 +24,7 @@ example_mod/
 | --- | --- | --- |
 | `manifest.yml` | Yes for normal packages | Mod identity, metadata, dependencies, and script list. |
 | `Permissions.json` | Only when capabilities are needed | Declares the newer capability system's requested access. |
-| `config.json` | No | Recognized and retained as a config payload; not automatically exposed as a Lua config API. |
+| `config.json` | No | Defines entries shown in the Mods screen's Config UI. It is not exposed as a Lua `config` namespace. |
 | `icon.png` | No | Optional package icon. |
 | `pack_icon.png`, `logo.png` | No | Fallback icon filenames when no valid manifest icon is provided. |
 | `*.lua` | At least one useful script | Lua source executed by the mod runtime. |
@@ -55,6 +55,53 @@ Addon capabilities must be target-bound with `targetModId` (or `target`). See [M
 The manifest's `scripts` list controls which Lua files are loaded and in what order. If omitted or empty, the scanner discovers only direct-child `.lua` files, sorts `init.lua` first, then sorts the remaining filenames. Nested scripts must be listed explicitly.
 
 Each script receives an isolated environment and callback state. A `core: true` script is critical for mod-failure handling.
+
+
+## config.json and the Mods-screen Config UI
+
+The app reads `config.json` to build a user-editable configuration screen. It supports either a flat JSON object or a structured schema.
+
+Flat form:
+
+~~~json
+{
+  "enabled": true,
+  "maxParticles": 128,
+  "reachScale": 1.5,
+  "greeting": "Hello"
+}
+~~~
+
+Structured form:
+
+~~~json
+{
+  "entries": [
+    {
+      "key": "enabled",
+      "label": "Enable feature",
+      "type": "boolean",
+      "default": true,
+      "value": true,
+      "description": "Toggle the feature."
+    },
+    {
+      "key": "reachScale",
+      "label": "Reach scale",
+      "type": "float",
+      "default": 1.0,
+      "value": 1.5,
+      "min": 0.5,
+      "max": 5.0,
+      "step": 0.1
+    }
+  ]
+}
+~~~
+
+The structured form may also be a map from setting key to an entry object. Supported value types are boolean, integer, float, and string. Numeric entries may specify `min`, `max`, and a positive `step`; labels and descriptions are optional. The UI validates/coerces edited values to the declared type and range.
+
+Folder mods save edits back to their own `config.json`. ZIP and `.tmod` packages are never rewritten or extracted: their overrides are stored separately under the app's `mods_config/<modId>.json` directory and merged over the packaged defaults on load. This is an app UI configuration mechanism, not a Lua API.
 
 ## scratchpad.json
 
@@ -91,6 +138,7 @@ The Lua `io` library applies path confinement, symlink checks, and invocation-ti
 
 ## Source references
 
+- [ModConfig.kt](https://github.com/TessellateEngine/Tessellate/blob/eb7a0c7265b089161d3f8f92a78e2fc664c184ed/game/app/src/main/java/com/nitrous/tessellate/modding/ModConfig.kt)
 - [ModScanner.kt](https://github.com/TessellateEngine/Tessellate/blob/eb7a0c7265b089161d3f8f92a78e2fc664c184ed/game/app/src/main/java/com/nitrous/tessellate/modding/ModScanner.kt)
 - [LuaModRuntime.kt](https://github.com/TessellateEngine/Tessellate/blob/eb7a0c7265b089161d3f8f92a78e2fc664c184ed/game/app/src/main/java/com/nitrous/tessellate/modding/LuaModRuntime.kt)
 - [TessellateIoLib.kt](https://github.com/TessellateEngine/Tessellate/blob/eb7a0c7265b089161d3f8f92a78e2fc664c184ed/game/app/src/main/java/com/nitrous/tessellate/modding/TessellateIoLib.kt)
