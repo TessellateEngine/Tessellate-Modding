@@ -25,7 +25,7 @@ The UI taxonomy is Normal, Warning, Danger, Lower Humiliation, Upper Humiliation
 | Normal | `content.register`, `files.io`, `files.io.extra` |
 | Normal | `settings.read`, `settings.register.own`, `settings.query`, `settings.owner.read`, `settings.strikeThrough` |
 | Normal | `worldgen.pass.register`, `worldgen.read`, `worldgen.write.create`, `worldgen.write.modify`, `worldgen.order.declare`, `worldgen.budget.extended`, `worldgen.structoid.budget.extended`, `worldgen.query`, `worldgen.cancel`, `worldgen.hook.register` |
-| Normal | `os.info.read`, `game.info.read`, `logs.write`, `logs.read`, `logs.read.live`, `ui.toast`, `ui.alert`, `tessellate.startup.read` |
+| Normal | `os.info.read`, `game.info.read`, `logs.write`, `logs.read`, `logs.read.live`, `ui.toast`, `ui.alert`, `ui.debugHud`, `tessellate.startup.read` |
 | Normal | `audio.play`, `audio.loop`, `audio.music`, `audio.control`, `audio.query`, `audio.register`, `audio.nullifyATC`, `audio.atc.observe` |
 | Normal | `world.simulation.read`, `mod.self.read`, `benchmark.query`, `benchmark.cancel`, `game.capabilities.read`, `game.diagnostics.read`, `logging.level.read`, `logging.level.modify`, `world.event.blockChanged`, `world.event.chunk`, `player.event`, `player.attribute.read`, `content.read`, `content.event`, `worldgen.lod.invalidate`, `worldgen.event`, `settings.island.register`, `settings.island.read`, `audio.event` |
 | Warning | `os.quit`, `settings.modify`, `settings.debug.read`, `game.info.full.read` |
