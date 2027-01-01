@@ -1,6 +1,6 @@
 # LuaKT Modding API
 
-This reference is checked against [Tessellate source commit `a3d13be`](https://github.com/TessellateEngine/Tessellate/tree/a3d13beed85568cc6196e7d21324f4b680a0d866). The runtime is a maintained LuaJ-derived LuaKT environment with Tessellate-specific APIs, instruction metering, per-script environments, capability checks, and bounded persistence.
+This reference is checked against [Tessellate source commit `eb7a0c7`](https://github.com/TessellateEngine/Tessellate/tree/eb7a0c7265b089161d3f8f92a78e2fc664c184ed). The runtime is a maintained LuaJ-derived LuaKT environment with Tessellate-specific APIs, instruction metering, per-script environments, capability checks, and bounded persistence.
 
 For package discovery and permissions, see [Mod Packages and Permissions](../mod-packages/index.md). Dedicated references cover [Settings](../settings/index.md), [Worldgen](../worldgen/index.md), [Addons and hooks](../addons/index.md), and [Audio](../audio/index.md).
 
@@ -210,7 +210,7 @@ Toasty is exposed under `ui.toast`:
 - `ui.toast.dismissAll()`
 - `ui.toast.getQueue()`
 
-All operations require `ui.toast`. `show` accepts a JSON string and returns an API result, including a handle on success. The queue is bounded and category-aware. See the Toasty implementation in [LuaToastAndAddonApi.kt](https://github.com/TessellateEngine/Tessellate/blob/a3d13beed85568cc6196e7d21324f4b680a0d866/app/src/main/java/com/nitrous/tessellate/modding/LuaToastAndAddonApi.kt).
+All operations require `ui.toast`. `show` accepts a JSON string and returns an API result, including a handle on success. The queue is bounded and category-aware. See the Toasty implementation in [LuaToastAndAddonApi.kt](https://github.com/TessellateEngine/Tessellate/blob/eb7a0c7265b089161d3f8f92a78e2fc664c184ed/game/app/src/main/java/com/nitrous/tessellate/modding/LuaToastAndAddonApi.kt).
 
 ## mod and addon
 
@@ -249,7 +249,7 @@ Worldgen hot-path writer functions are intentionally different: `worldgen.writeB
 
 ## Source references
 
-- [LuaModRuntime.kt](https://github.com/TessellateEngine/Tessellate/blob/a3d13beed85568cc6196e7d21324f4b680a0d866/app/src/main/java/com/nitrous/tessellate/modding/LuaModRuntime.kt)
-- [LuaApiCompletionBridge.kt](https://github.com/TessellateEngine/Tessellate/blob/a3d13beed85568cc6196e7d21324f4b680a0d866/app/src/main/java/com/nitrous/tessellate/modding/LuaApiCompletionBridge.kt)
-- [LuaWorldgenApi.kt](https://github.com/TessellateEngine/Tessellate/blob/a3d13beed85568cc6196e7d21324f4b680a0d866/app/src/main/java/com/nitrous/tessellate/modding/LuaWorldgenApi.kt)
-- [LuaSimdApi.kt](https://github.com/TessellateEngine/Tessellate/blob/a3d13beed85568cc6196e7d21324f4b680a0d866/app/src/main/java/com/nitrous/tessellate/modding/LuaSimdApi.kt)
+- [LuaModRuntime.kt](https://github.com/TessellateEngine/Tessellate/blob/eb7a0c7265b089161d3f8f92a78e2fc664c184ed/game/app/src/main/java/com/nitrous/tessellate/modding/LuaModRuntime.kt)
+- [LuaApiCompletionBridge.kt](https://github.com/TessellateEngine/Tessellate/blob/eb7a0c7265b089161d3f8f92a78e2fc664c184ed/game/app/src/main/java/com/nitrous/tessellate/modding/LuaApiCompletionBridge.kt)
+- [LuaWorldgenApi.kt](https://github.com/TessellateEngine/Tessellate/blob/eb7a0c7265b089161d3f8f92a78e2fc664c184ed/game/app/src/main/java/com/nitrous/tessellate/modding/LuaWorldgenApi.kt)
+- [LuaSimdApi.kt](https://github.com/TessellateEngine/Tessellate/blob/eb7a0c7265b089161d3f8f92a78e2fc664c184ed/game/app/src/main/java/com/nitrous/tessellate/modding/LuaSimdApi.kt)
