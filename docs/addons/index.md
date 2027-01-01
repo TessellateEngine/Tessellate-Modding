@@ -112,7 +112,7 @@ Interceptors can observe, modify, or cancel. A cancellation aborts hook dispatch
 
 ## Mod identity and lifecycle queries
 
-The `addon.info.get(targetModId)` query returns information about a target through the addon's stable-identity-aware manager. It is distinct from `addon.<namespace>.checkAccess` and does not grant resource mutation.
+The `addon.info.get(targetModId)` query returns declared hooks and connected addons for a target. It requires the target-bound `addon.info.read` capability in `Permissions.json`; it is distinct from `addon.<namespace>.checkAccess` and does not grant resource mutation.
 
 The `mod` namespace also exposes:
 
