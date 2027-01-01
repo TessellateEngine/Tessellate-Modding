@@ -22,6 +22,7 @@ The standard-library allowlist is Base, String, Math, Table, Coroutine, Bit32, a
 | `camera` | Read camera position/direction and the WAWLA targeted-block snapshot. |
 | `settings` | Read/write existing settings, register mod settings, query settings metadata, and observe strike state. |
 | `game` | Read game information, runtime capability state, and device/memory/thermal diagnostics. |
+| `simd` | Query and change runtime SIMD kernel-path availability. |
 | `logging` | Write/read mod logs, post alerts, inspect filtered Logcat, and adjust log levels. |
 | `benchmark` | Query the latest benchmark and request/cancel recalibration. |
 | `simd` | Query SIMD kernel availability and enable/disable eligible paths. |
@@ -228,6 +229,30 @@ All operations require `ui.toast`. `show` accepts a JSON string and returns an A
 
 Identity/capability introspection requires `mod.self.read`. Loaded-mod queries are ungated Self/Normal queries. The addon namespace is described in [Addon and Hook API](../addons/index.md).
 
+
+## SIMD
+
+The global `simd` table exposes three operations:
+
+| Function | Result |
+| --- | --- |
+| `simd.getCapability(path?)` | QueryResult containing one path's state, or a map of all paths when omitted. |
+| `simd.enable(path?)` | ApiResult enabling one path, or the default/all-path selection when omitted. |
+| `simd.disable(path?)` | ApiResult disabling one path, or the default/all-path selection when omitted. |
+
+A capability record contains `path`, `compiledIn`, `deviceSupports`, `available`, `cpuRequirement`, `enabled`, `active`, and `deferred`; `reason` is present when the dispatcher supplies one. Enabling a path does not make unsupported or uncompiled code available. SIMD state is controlled through the dispatcher, not by loading arbitrary native libraries from Lua.
+
+## Debug HUD
+
+The `ui.debugHud` table requires `ui.debugHud`:
+
+- `addLine(providerId, column, source, placement?, anchorOrSlot?, cadence?)`
+- `removeLine(providerId)`
+- `hideVanillaLine(lineId)`
+- `restoreVanillaLine(lineId)`
+- `clear()`
+
+`column` is `left` or `right` (default `left`). `source` may be a string, an array/table of strings, or a callback returning a string or table. `placement` is `before`, `after` (default), or `slot`. The fifth argument is an anchor line ID for before/after placement or a non-negative slot index for slot placement. `cadence` is `tick` (default) or `frame`/`ui`. Provider IDs are owned by the registering mod; removal and clear cannot remove another mod's provider. Registry limits apply.
 
 ## content
 
