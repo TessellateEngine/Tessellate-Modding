@@ -22,6 +22,7 @@ The standard-library allowlist is Base, String, Math, Table, Coroutine, Bit32, a
 | `camera` | Read camera position/direction and the WAWLA targeted-block snapshot. |
 | `settings` | Read/write existing settings, register mod settings, query settings metadata, and observe strike state. |
 | `game` | Read game information, runtime capability state, and device/memory/thermal diagnostics. |
+| `simd` | Query and enable/disable eligible runtime SIMD kernel paths. |
 | `logging` | Write/read mod logs, post alerts, inspect filtered Logcat, and adjust log levels. |
 | `benchmark` | Query the latest benchmark and request/cancel recalibration. |
 | `audio` | Play, query, register, and control audio. See the dedicated audio reference. |
