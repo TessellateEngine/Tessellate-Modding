@@ -20,6 +20,7 @@ The standard-library allowlist is Base, String, Math, Table, Coroutine, Bit32, a
 | `worldgen` | Register and order generation passes, write into the active generation chunk, query pipeline state, and receive completion callbacks. |
 | `player` | Read player state and attributes, modify attributes, and subscribe to player events. |
 | `camera` | Read camera position/direction and the WAWLA targeted-block snapshot. |
+| `clouds` | Read and modify cloud drift, render tier, and weather variant. |
 | `settings` | Read/write existing settings, register mod settings, query settings metadata, and observe strike state. |
 | `game` | Read game information, runtime capability state, and device/memory/thermal diagnostics. |
 | `simd` | Query and enable/disable eligible runtime SIMD kernel paths. |
@@ -138,6 +139,17 @@ player.addModifier("walk_speed", {
 | `camera.wawla()` | `camera.read` | Snapshot of the currently targeted block. |
 
 The WAWLA snapshot contains `revision` and `hit`. When `hit` is true, it also includes block ID, coordinates, face, distance, hardness, required power, and available block data.
+
+## clouds
+
+The global `clouds` table currently exposes:
+
+- `clouds.setDirection(dx, dz, speed)`: updates cloud drift direction and speed. Non-numeric arguments retain the current corresponding value.
+- `clouds.setTier(tier)`: changes the cloud render tier and returns its wire ID.
+- `clouds.setWeather(variant)`: changes the cloud weather variant and returns its wire ID.
+- `clouds.getConfig()`: returns the current tier, weather, drift direction, speed, altitude, and distance settings.
+
+**Implementation note:** these functions currently do not perform a Lua capability check. Treat them as global renderer controls, not as an example of the normal least-privilege API pattern. This is worth tightening in the engine if mod access should be permission-gated.
 
 ## tessellate
 
