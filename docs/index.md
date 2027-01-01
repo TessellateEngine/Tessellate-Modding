@@ -20,7 +20,7 @@ This is the implementation-led reference for writing LuaKT mods for Tessellate.
 
 ## Source revision
 
-The engine-facing reference was checked against Tessellate source commit [`a3d13be`](https://github.com/TessellateEngine/Tessellate/commit/a3d13beed85568cc6196e7d21324f4b680a0d866) (2026-12-24). The documentation is not a promise that every API is permanently stable. When implementation changes, update the docs from source.
+The engine-facing reference was checked against Tessellate source commit [`eb7a0c7`](https://github.com/TessellateEngine/Tessellate/commit/eb7a0c7265b089161d3f8f92a78e2fc664c184ed) (2027-01-02). The documentation is not a promise that every API is permanently stable. When implementation changes, update the docs from source.
 
 The legacy capitalized Lua namespaces (`Settings`, `Commands`, `Player`, `World`, `Renderer`, and `System`) and the old `permissions.yml` / source-inspection permission flow were removed in TDD-035b. Current script APIs are lowercase and use invocation-time capability checks.
 
