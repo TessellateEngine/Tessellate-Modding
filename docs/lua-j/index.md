@@ -270,7 +270,7 @@ The Lua-table and JSON-string forms use the same schema. A mod may register tabs
 ## Additional events and introspection
 
 - `mod.getInfo()` and `mod.onConsentChanged(callback)` require `mod.self.read`.
-- `addon.info.get(targetModId)` queries target information through the addon's identity-aware lookup.
+- `addon.info.get(targetModId)` requires the target-bound `addon.info.read` grant for that target and returns its declared hooks and connected addons.
 - `audio.getVoiceTier()` requires `audio.query`.
 - `audio.onVoiceTierChanged(callback)` and `audio.onAtcCull(callback)` require `audio.event`.
 - `ui.debugHud.addLine(providerId, column, source, placement, anchorOrSlot, cadence)`, `removeLine(providerId)`, `hideVanillaLine(id)`, `restoreVanillaLine(id)`, and `clear()` require `ui.debugHud`. A source may be text, a table of lines, or a callback; provider limits apply.
