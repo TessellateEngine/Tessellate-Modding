@@ -27,7 +27,7 @@ The UI taxonomy is Normal, Warning, Danger, Lower Humiliation, Upper Humiliation
 | Normal | `worldgen.pass.register`, `worldgen.read`, `worldgen.write.create`, `worldgen.write.modify`, `worldgen.order.declare`, `worldgen.budget.extended`, `worldgen.structoid.budget.extended`, `worldgen.query`, `worldgen.cancel`, `worldgen.hook.register` |
 | Normal | `os.info.read`, `game.info.read`, `logs.write`, `logs.read`, `logs.read.live`, `ui.toast`, `ui.alert`, `tessellate.startup.read` |
 | Normal | `audio.play`, `audio.loop`, `audio.music`, `audio.control`, `audio.query`, `audio.register`, `audio.nullifyATC`, `audio.atc.observe` |
-| Normal | `world.simulation.read`, `mod.self.read`, `benchmark.query`, `benchmark.cancel`, `game.capabilities.read`, `logging.level.read`, `logging.level.modify`, `world.event.blockChanged`, `world.event.chunk`, `player.event` |
+| Normal | `world.simulation.read`, `mod.self.read`, `benchmark.query`, `benchmark.cancel`, `game.capabilities.read`, `game.diagnostics.read`, `logging.level.read`, `logging.level.modify`, `world.event.blockChanged`, `world.event.chunk`, `player.event`, `player.attribute.read`, `content.read`, `content.event`, `worldgen.lod.invalidate`, `worldgen.event`, `addon.info.read`, `settings.island.register`, `settings.island.read`, `audio.event` |
 | Warning | `os.quit`, `settings.modify`, `settings.debug.read`, `game.info.full.read` |
 | Danger | `settings.debug.modify`, `logcat.read.live` |
 | Lower Humiliation | `files.io.pleaseNitrousIWantSymlinksINeedThemPlease`, `content.pleaseNitrousMoreProgrammaticContent`, `content.pleaseNitrousMoreScratchpad` |
@@ -50,7 +50,7 @@ The UI taxonomy is Normal, Warning, Danger, Lower Humiliation, Upper Humiliation
 | --- | --- |
 | Normal | `settings.register.vanilla` |
 | Danger | `settings.strikeThroughVanilla` |
-| Engine | `engine.audio.atc.configure`, `engine.audio.atc.override`, `engine.audio.voice_budget.configure`, `engine.audio.mixer.configure`, `engine.audio.mixer.extension` |
+| Engine | `engine.audio.atc.configure`, `engine.audio.atc.override`, `engine.audio.voice_budget.configure`, `engine.audio.mixer.configure`, `engine.audio.mixer.extension`, `engine.diagnostics.read` |
 
 ## Addon reach
 
