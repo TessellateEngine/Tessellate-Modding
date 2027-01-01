@@ -2,7 +2,7 @@
 
 This guide takes you from an empty folder to a mod Tessellate can discover and load. You only need a text editor and basic Lua.
 
-The examples are checked against [Tessellate source commit `a3d13be`](https://github.com/TessellateEngine/Tessellate/tree/a3d13beed85568cc6196e7d21324f4b680a0d866).
+The examples are checked against [Tessellate source commit `eb7a0c7`](https://github.com/TessellateEngine/Tessellate/tree/eb7a0c7265b089161d3f8f92a78e2fc664c184ed).
 
 ## 1. Create the mod folder
 
