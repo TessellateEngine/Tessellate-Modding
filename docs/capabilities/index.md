@@ -1,6 +1,6 @@
 # Capability Reference
 
-Checked against [Tessellate source commit `a3d13be`](https://github.com/TessellateEngine/Tessellate/tree/a3d13beed85568cc6196e7d21324f4b680a0d866). This page lists the registered capability identifiers and their effective reach/tier classification.
+Checked against [Tessellate source commit `eb7a0c7`](https://github.com/TessellateEngine/Tessellate/tree/eb7a0c7265b089161d3f8f92a78e2fc664c184ed). This page lists the registered capability identifiers and their effective reach/tier classification.
 
 A capability must be declared in `Permissions.json` and approved by the user. The capability check is performed when the protected API is invoked. Unknown identifiers do not grant access.
 
@@ -84,4 +84,4 @@ The old `audio.pleaseNitrousIWantToMurderOtherModsSounds` identifier remains as 
 
 ## Source
 
-[ModCapabilities.kt](https://github.com/TessellateEngine/Tessellate/blob/a3d13beed85568cc6196e7d21324f4b680a0d866/core/src/main/java/com/nitrous/tessellate/modding/ModCapabilities.kt)
+[ModCapabilities.kt](https://github.com/TessellateEngine/Tessellate/blob/eb7a0c7265b089161d3f8f92a78e2fc664c184ed/game/core/src/main/java/com/nitrous/tessellate/modding/ModCapabilities.kt)
